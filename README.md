@@ -18,67 +18,69 @@ An unofficial fan project for Android. You need your own copy of the game: nothi
 The goal of these projects is to take the most common complaints of a game and see if they can be mitigated through more information. Old reviews, internet forums, and videos are researched beforehand to see where extra information can help. We want something that feels less like it's tacked on and more like the actual game's systems expanded.
 
 ## What it does
+*The clips were filmed on a PC, from test saves. The white dots are taps, and the gold ring in the items clip only shows where to look.*
+
 - **The sector map, always open (MAP):** the game's own map, live, filling in as you explore, with doors, save,
   recharge, navigation and data rooms as the pause screen shows them. Samus is the blinking square, and a red diamond
   marks a boss still to beat, once the map shows its room. Tap the map to switch between X1 and X2, drag to look around,
   and use the arrows to read the other sectors.
 
-  <!-- GIF 01 goes here: gifs/01-the-whole-map-is-always-open.gif -->
+  ![The sector map filling in as Samus runs, zoomed with a tap, then the other sectors](gifs/01-the-whole-map-is-always-open.gif)
 
 - **Where to go next (NEXT):** tap NEXT for the story's next goal, with a dotted line to it on the map and how far it is.
   It stays hidden until you tap, and hides again at each new goal, so it doesn't spoil anything by itself. GUIDE turns it
   off.
 
-  <!-- GIF 02 goes here: gifs/02-know-where-to-go-next.gif -->
+  ![A tap on NEXT names the next goal and dots the way to it on the map](gifs/02-know-where-to-go-next.gif)
 
 - **Items on the map:** each missile, energy and power bomb tank the map shows is a ring until you have it and a filled
   square after.
 
-  <!-- GIF 03 goes here: gifs/03-items-tick-off-as-you-find-them.gif -->
+  ![A missile tank's mark on the map changing as Samus takes it](gifs/03-items-tick-off-as-you-find-them.gif)
 
 - **Your suit at a glance (STATUS):** energy, missiles and power bombs, every beam, missile, suit and ability you have,
   your E-tanks, the hatch levels that are open, your item percentage and the tanks found in this sector. During an escape
   the clock is there too.
 
-  <!-- GIF 10 goes here: gifs/10-your-suit-at-a-glance.gif -->
+  ![The STATUS tab with Samus's suit, weapons and energy](gifs/10-your-suit-at-a-glance.gif)
 
 - **Widescreen (WIDE PICTURE):** in 2D the room carries on past both sides of the GBA's picture to fill your screen, with
   its enemies and doors, and nothing is stretched. On at first.
 
-  <!-- GIF 08 goes here: gifs/08-widescreen-with-proper-rendering.gif -->
+  ![The Game Boy Advance's picture, then the same run in widescreen](gifs/08-widescreen-with-proper-rendering.gif)
 
 - **Every room in 3D (3D VIEW):** press R3 and the room you're in is built in 3D while you play, from the game's own art:
   walls and floors stand out, fences and railings are thin, and Samus runs in front. Two cameras: TILT and LOW. Off at
   first.
 
-  <!-- GIF 04 goes here: gifs/04-every-room-in-real-3d.gif -->
+  ![The same room flat, then in 3D](gifs/04-every-room-in-real-3d.gif)
 
-  <!-- GIF 05 goes here: gifs/05-see-it-from-tilt-or-low.gif -->
+  ![The 3D view from the TILT and LOW cameras](gifs/05-see-it-from-tilt-or-low.gif)
 
 - **Light, water and shadows (EFFECTS):** in the 3D view lava and acid glow, shots and lamps light the walls, water
   ripples and mirrors the room, Samus casts shadows, and vapor and dust drift by. Each of the five has its own switch.
 
-  <!-- GIF 06 goes here: gifs/06-lava-glows-and-water-ripples.gif -->
+  ![The 3D effects switched on in a lava room and under water](gifs/06-lava-glows-and-water-ripples.gif)
 
 - **The same effects in 2D (2D EFFECTS):** the five again for the flat picture, each off at first.
 
-  <!-- GIF 09 goes here: gifs/09-light-and-shadow-in-2d-too.gif -->
+  ![The effects switched on in the flat 2D picture](gifs/09-light-and-shadow-in-2d-too.gif)
 
 - **Explore by Samus's light (LIGHT ON SAMUS):** in the 3D view the room goes dark and a light goes with her. Off at first.
 
-  <!-- GIF 07 goes here: gifs/07-explore-by-samuss-light.gif -->
+  ![A cave gone dark, with a light that goes with Samus](gifs/07-explore-by-samuss-light.gif)
 
 - **One screen (SINGLE SCREEN):** the game fills the screen and the Link screen slides in over it as a panel, while the
   game keeps running. With SCREEN LAYOUT on AUTO, the app picks this by itself on a one-screen device.
 
-  <!-- GIF 11 goes here: gifs/11-one-screen-the-map-slides-in.gif -->
+  ![On one screen, the Link screen sliding in over the game](gifs/11-one-screen-the-map-slides-in.gif)
 
 - **Mission report:** through the ending and the credits, the Link screen shows your time, item percentage, tanks and
   abilities with the date, and a field for your signature. Tap the field and it fills the screen, so you can sign with your
   finger; SAVE keeps the card under SIGNED CARDS. On one screen the signed card then shrinks to a small box at the edge, so
   you can watch the credits.
 
-  <!-- GIF 12 goes here: gifs/12-sign-your-ending.gif -->
+  ![Signing the mission report with a finger on the whole screen](gifs/12-sign-your-ending.gif)
 
 - **Rewind (REWIND):** hold L3 and X to go back, up to about four and a half minutes of play.
 - **Fast forward:** three times the speed, without sound: let go of L3 on its own, press L3 + R1, or tap FF on the Link
