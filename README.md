@@ -18,8 +18,6 @@ An unofficial fan project for Android. You need your own copy of the game: nothi
 The goal of these projects is to take the most common complaints of a game and see if they can be mitigated through more information. Old reviews, internet forums, and videos are researched beforehand to see where extra information can help. We want something that feels less like it's tacked on and more like the actual game's systems expanded.
 
 ## What it does
-*The clips were filmed on a PC, from test saves. The white dots are taps, and the gold ring in the items clip only shows where to look.*
-
 - **The sector map, always open (MAP):** the game's own map, live, filling in as you explore, with doors, save,
   recharge, navigation and data rooms as the pause screen shows them. Samus is the blinking square, and a red diamond
   marks a boss still to beat, once the map shows its room. Tap the map to switch between X1 and X2, drag to look around,
