@@ -1,0 +1,52 @@
+; scene.v.pica - the 3D room. Vertices as Scene3D makes them: x y z, u v, shade, kind.
+; Out: the texture coordinate; BG1's own texture coordinate at this place in the room (texcoord1: the mask that hides what's behind BG1, as
+; Renderer3D's bg1()); the light's (texcoord2: LIGHT ON SAMUS, a radial texture laid flat on the room); and the colour: shade halved (the texture
+; combiner doubles it: vertex colours stop at 1 and shades go a little past it), with alpha the vertex's flag, clamp(kind * kmap.x + kmap.y), which is
+; "a side face" for terrain and "cut by BG1" for sprites and sheets.
+.fvec mvp[4]
+.fvec kmap           ; x, y: the flag from the kind
+.fvec light          ; x, y: the light's centre; z: 1 / the light texture's span
+.constf k(0.5, 1.0, 0.0, 0.0009765625)
+.alias half k.xxxx
+.alias one k.yyyy
+.alias zero k.zzzz
+.alias itex k.wwww
+.out outpos position
+.out outtc0 texcoord0
+.out outtc1 texcoord1
+.out outtc2 texcoord2
+.out outclr color
+.alias inpos v0
+.alias inuv v1
+.alias inshade v2
+.alias inkind v3
+.proc main
+    mov r0.xyz, inpos
+    mov r0.w, one
+    dp4 outpos.x, mvp[0], r0
+    dp4 outpos.y, mvp[1], r0
+    dp4 outpos.z, mvp[2], r0
+    dp4 outpos.w, mvp[3], r0
+    mov r1.xy, inuv
+    mov r1.zw, zero
+    mov outtc0, r1
+    ; BG1's texture at (x, -y) / 1024
+    mul r2.xy, itex, inpos.xyxy
+    mov r2.y, -r2.yyyy
+    mov r2.zw, zero
+    mov outtc1, r2
+    ; the light: (x - lx, y - ly) / span + 0.5
+    add r3.xy, -light.xyxy, inpos.xyxy
+    mul r3.xy, light.zzzz, r3.xyxy
+    add r3.xy, half, r3.xyxy
+    mov r3.zw, zero
+    mov outtc2, r3
+    mul r4.xyz, half, inshade.xxxx
+    mul r5.x, kmap.xxxx, inkind.xxxx
+    add r5.x, kmap.yyyy, r5.xxxx
+    max r5.x, zero, r5.xxxx
+    min r5.x, one, r5.xxxx
+    mov r4.w, r5.xxxx
+    mov outclr, r4
+    end
+.end

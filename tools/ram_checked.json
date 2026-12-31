@@ -1,0 +1,1837 @@
+{
+"checked": {
+"gArmCannonX": [
+[
+"near Samus, in sub-pixels",
+1,
+1
+]
+],
+"gArmCannonY": [
+[
+"near Samus, in sub-pixels",
+1,
+1
+]
+],
+"gBackgroundPalette1": [
+[
+"BG palette as in palette RAM, bar animated colours",
+764,
+764
+]
+],
+"gBackgroundsData": [
+[
+"clip pointer = gDecompClipdataMap, BG1 and clip same size",
+1528,
+1528
+],
+[
+"BG2 pointer = gDecompBg2Map",
+764,
+764
+]
+],
+"gBg0Movement": [
+[
+"x, y offset: added to BG0 position in the scroll register (water drifting, fog)",
+1523,
+1523
+]
+],
+"gBg0XPosition": [
+[
+"in sub-pixels: /4 = the scroll register, less gBg0Movement",
+759,
+759
+]
+],
+"gBg0YPosition": [
+[
+"in sub-pixels: /4 = the scroll register, less gBg0Movement",
+764,
+764
+]
+],
+"gBg1XPosition": [
+[
+"in sub-pixels: /4 = the scroll register",
+762,
+762
+]
+],
+"gBg1YPosition": [
+[
+"in sub-pixels: /4 = the scroll register",
+764,
+764
+]
+],
+"gBg2XPosition": [
+[
+"in sub-pixels: /4 = the scroll register",
+752,
+752
+]
+],
+"gBg2YPosition": [
+[
+"in sub-pixels: /4 = the scroll register",
+764,
+764
+]
+],
+"gBg3Movement": [
+[
+"x offset: added to BG3 position in the scroll register",
+621,
+621
+]
+],
+"gBg3XPosition": [
+[
+"in sub-pixels: /4 = the scroll register, less gBg3Movement",
+621,
+621
+]
+],
+"gBg3YPosition": [
+[
+"in sub-pixels: /4 = the scroll register",
+764,
+764
+]
+],
+"gButtonAssignments": [
+[
+"arm missiles R, diagonal L, swap Select, pause Start",
+764,
+764
+]
+],
+"gButtonInput": [
+[
+"held buttons: 0x20 holding Left, 0 idle",
+1,
+1
+]
+],
+"gButtonInputCopy": [
+[
+"the same frame's buttons, walking or idle",
+1,
+1
+]
+],
+"gCamera": [
+[
+"x, y = gBg1 position",
+764,
+764
+]
+],
+"gChangedInput": [
+[
+"set on the frame a button goes down, then clear",
+1,
+1
+]
+],
+"gClipdataCodePointer": [
+[
+"a pointer into ROM or IWRAM",
+764,
+764
+]
+],
+"gColorFading": [
+[
+"type changes and stage moves through a door",
+1,
+1
+]
+],
+"gCurrentHazeValue": [
+[
+"the room effect's value in sHazeData",
+754,
+754
+],
+[
+"the power bomb values while one goes off",
+1,
+1
+]
+],
+"gCurrentPowerBomb": [
+[
+"animation state: 0, then 3, 4, 5 while it goes off, then 0",
+1,
+1
+],
+[
+"semi minor axis: the blast's size, changing as it goes",
+1,
+1
+],
+[
+"power bomb placed: set from laying it until it has gone off",
+1,
+1
+],
+[
+"x, y where Samus laid it",
+1,
+1
+]
+],
+"gCurrentRoom": [
+[
+"the room Samus is in, across a door",
+1,
+1
+]
+],
+"gCurrentRoomEntry": [
+[
+"tileset as the ROM room table",
+764,
+764
+],
+[
+"tileset, props, map x/y, effect, spriteset events as the ROM room table",
+7628,
+7628
+],
+[
+"effect y = ROM value x 64 sub-pixels, or FFFF; 640 more in a draining room once the water is down",
+764,
+764
+]
+],
+"gCurrentRoomScrollDataPointer": [
+[
+"a pointer into ROM or IWRAM",
+764,
+764
+]
+],
+"gDestinationRoom": [
+[
+"the room behind the door taken",
+1,
+1
+]
+],
+"gEffectYPosition": [
+[
+"0 without water; else effect y + the wave",
+764,
+764
+]
+],
+"gEnergyDigits": [
+[
+"its value's 4 decimal digits",
+765,
+765
+]
+],
+"gEquipment": [
+[
+"missiles now (+04) -1 on firing one",
+1,
+1
+],
+[
+"power bombs now (+08) -1 on laying one",
+1,
+1
+],
+[
+"low health flag (+0F) comes on at 20 energy",
+1,
+1
+],
+[
+"new game: 10/10 missiles and power bombs held back, no ability bits",
+1,
+1
+],
+[
+"weapons (+0B): the HUD shows missiles with bit 01, power bombs with bit 20, neither without",
+1,
+1
+],
+[
+"weapons (+0B): the status screen shows missile numbers with bit 01, power bomb numbers with bits 10 and 20 both",
+1,
+1
+]
+],
+"gFrameCounter16Bit": [
+[
+"+1 every frame",
+1,
+1
+]
+],
+"gFrameCounter8Bit": [
+[
+"+1 every frame",
+1,
+1
+]
+],
+"gHatchData": [
+[
+"exists, x, y: at the ROM door gHatchDoorIds names",
+1286,
+1286
+]
+],
+"gHatchDoorIds": [
+[
+"door numbers of this room, in the ROM door table",
+1286,
+1286
+]
+],
+"gHazeInfo": [
+[
+"pAffected = the register the haze writes per line",
+143,
+143
+]
+],
+"gHazeProcessCodePointer": [
+[
+"points at code while a haze runs",
+117,
+117
+]
+],
+"gHazeValues": [
+[
+"the values copied to the backdrop per line",
+26,
+26
+]
+],
+"gInGameTimer": [
+[
+"hours, minutes, seconds, frames in range",
+764,
+764
+],
+[
+"frames +1 every frame; a game second is 64 frames, not 60",
+1,
+1
+]
+],
+"gInterruptCode": [
+[
+"holds the code its pointer jumps to",
+764,
+764
+]
+],
+"gInterruptCodePointer": [
+[
+"= gInterruptCode",
+764,
+764
+]
+],
+"gIoRegisters": [
+[
+"BG1-3 control = the registers",
+2292,
+2292
+]
+],
+"gLastDoorUsed": [
+[
+"the door she came out of, across a door",
+1,
+1
+]
+],
+"gMaxEnergyDigits": [
+[
+"its value's 4 decimal digits",
+764,
+764
+]
+],
+"gMissileDigits": [
+[
+"its value's 4 decimal digits",
+383,
+383
+]
+],
+"gMissileHighlightStatus": [
+[
+"set while R arms missiles",
+1,
+1
+]
+],
+"gNonGameplayRam": [
+[
+"the pause screen's working memory while paused",
+1,
+1
+]
+],
+"gObjectPalette1": [
+[
+"OBJ palette as in palette RAM, bar animated colours",
+764,
+764
+]
+],
+"gPowerBombDigits": [
+[
+"its value's 2 decimal digits",
+1,
+1
+]
+],
+"gPowerBombHighlightStatus": [
+[
+"set while R arms power bombs",
+1,
+1
+]
+],
+"gPrevious64Positions": [
+[
+"a ring of her recent positions",
+1,
+1
+]
+],
+"gPreviousHazeValues": [
+[
+"the 160 line gradient worked out from palette row 14",
+26,
+26
+]
+],
+"gPreviousPositionCounter": [
+[
+"walks through that ring",
+1,
+1
+]
+],
+"gPreviousXPosition": [
+[
+"her x a frame ago",
+765,
+765
+]
+],
+"gPreviousYPosition": [
+[
+"her y a frame ago",
+764,
+764
+]
+],
+"gProjectileData": [
+[
+"status bit 0 = exists, after firing",
+1,
+1
+],
+[
+"x, y start at her arm cannon",
+1,
+1
+],
+[
+"nothing before firing",
+1,
+1
+],
+[
+"type (+0F) = power bomb, timer (+1E) runs as its fuse until it goes off",
+1,
+1
+]
+],
+"gSamusData": [
+[
+"x, y (+16, +18 hex) are her feet: her sprite is there on screen",
+754,
+754
+],
+[
+"x falls walking left",
+1,
+1
+],
+[
+"x velocity (+1A hex) negative walking left",
+1,
+1
+],
+[
+"direction (+12 hex) has the Left bit",
+1,
+1
+],
+[
+"new projectile / cooldown timer (+09, +0A hex) move on firing",
+1,
+1
+],
+[
+"weapon highlighted (+08 hex) while R is held",
+1,
+1
+]
+],
+"gSamusPhysics": [
+[
+"walking speed cap and acceleration above 0",
+1,
+1
+]
+],
+"gSamusUnderwaterFlag": [
+[
+"set with Samus under water or acid",
+56,
+56
+]
+],
+"gScreenBlockPadding": [
+[
+"the camera stops 128 sub-pixels (2 blocks) from a room's left and top",
+764,
+764
+]
+],
+"gSoundCodeA": [
+[
+"holds the code its pointer jumps to",
+764,
+764
+]
+],
+"gSoundCodeAPointer": [
+[
+"= gSoundCodeA + 1 (Thumb)",
+764,
+764
+]
+],
+"gSoundCodeB": [
+[
+"holds the code its pointer jumps to",
+764,
+764
+]
+],
+"gSoundCodeBPointer": [
+[
+"= gSoundCodeB + 1 (Thumb)",
+764,
+764
+]
+],
+"gSoundCodeC": [
+[
+"holds the code its pointer jumps to",
+764,
+764
+]
+],
+"gSoundCodeCPointer": [
+[
+"= gSoundCodeC + 1 (Thumb)",
+764,
+764
+]
+],
+"gSpriteData": [
+[
+"status bit 0 = exists; x, y in or just outside the room",
+3723,
+3723
+]
+],
+"gSpritesetEntryUsed": [
+[
+"picks which of the room's 3 sprite lists is loaded",
+764,
+764
+]
+],
+"gSpritesetNumber": [
+[
+"the spriteset of that list in the ROM",
+764,
+764
+]
+],
+"gSubGameMode1": [
+[
+"2, 3 fade, 1 door transition, 2 again",
+1,
+1
+]
+],
+"gTilemapAndClipPointers": [
+[
+"a pointer into ROM or IWRAM",
+2292,
+2292
+]
+],
+"gVBlankCallback": [
+[
+"a pointer into ROM or IWRAM",
+764,
+764
+]
+],
+"gWaterMovement": [
+[
+"yOffset, unk_8 add up with effect y to the water line",
+74,
+74
+]
+]
+},
+"partial": {},
+"failed": {},
+"seen": {
+"gDebugFlag": [
+0
+],
+"gFrameCounter16Bit": [
+1019,
+1020,
+1021,
+1022,
+1023,
+30040,
+30061,
+30154,
+30155,
+30156,
+30157,
+30158
+],
+"gWrittenToBldalpha": [
+0,
+2311,
+2566
+],
+"gWrittenToBldcnt": [
+0
+],
+"gWrittenToDispcnt": [
+0
+],
+"gWrittenToBg3cnt": [
+0
+],
+"gWrittenToWinin_H": [
+0
+],
+"gWrittenToWinout_L": [
+0
+],
+"gBackdropColor": [
+0,
+32767
+],
+"gLanguage": [
+2
+],
+"gGameCompletion": [
+256,
+257
+],
+"gMonochromeFading": [
+0
+],
+"gWhichBgPositionIsWrittenToBg3Ofs": [
+3,
+4
+],
+"gSamusOnTopOfBackgrounds": [
+0,
+1
+],
+"gAbilityCount": [
+0,
+17
+],
+"gSecurityHatchLevel": [
+4,
+255
+],
+"gSecurityHatchLevelBackup": [
+255
+],
+"gCurrentDemo": [
+0
+],
+"gDemoPlaying": [
+0
+],
+"gRebootGame": [
+0
+],
+"gDisableScrolling": [
+0
+],
+"gDisableMusicFlag": [
+0
+],
+"gSkipDoorTransition": [
+0
+],
+"gDisableSoftReset": [
+0
+],
+"gCollectingTank": [
+0
+],
+"gDisableAnimatedGraphicsTimer": [
+0
+],
+"gAnimatedGraphicsToUpdate": [
+0,
+7,
+15,
+31,
+8191,
+32769
+],
+"gDisableDoorsAndTanks": [
+0
+],
+"gDisablePauseFlag": [
+0
+],
+"gCurrentArea": [
+0,
+1,
+2,
+3,
+4,
+5,
+6
+],
+"gCurrentRoom": [
+0,
+1,
+2,
+3,
+4,
+5,
+6,
+7,
+8,
+9,
+10,
+11
+],
+"gLastDoorUsed": [
+0,
+2,
+4,
+5,
+6,
+8,
+14,
+16,
+18,
+24,
+83,
+210
+],
+"gLastDoorProperties": [
+18,
+19,
+20,
+34,
+35,
+36,
+82,
+83,
+84,
+99,
+100
+],
+"gDisplayLocationName": [
+0,
+1
+],
+"gMinimapX": [
+5,
+6,
+11,
+12,
+13,
+15,
+16,
+17,
+18,
+19,
+20,
+21
+],
+"gMinimapY": [
+1,
+2,
+4,
+6,
+7,
+8,
+9,
+10,
+11,
+12,
+13,
+21
+],
+"gCurrentHazeValue": [
+0,
+1,
+2,
+3,
+4,
+6,
+7,
+8,
+9
+],
+"gEffectYPosition": [
+0,
+88,
+472,
+600,
+640,
+664,
+792,
+832,
+1280,
+1536,
+1568,
+1920
+],
+"gDoorUnlockTimer": [
+0,
+255
+],
+"gUnk_3000047": [
+0,
+2
+],
+"gCurrentNavigationRoom": [
+0
+],
+"gLastElevatorUsed": [
+0
+],
+"gCurrentEventBasedEffect": [
+0,
+1,
+3,
+5,
+15,
+139,
+141,
+144,
+146
+],
+"gQueuedEventBasedEffect": [
+0,
+1,
+3,
+4,
+5,
+10,
+11,
+13,
+14,
+15,
+16,
+18
+],
+"gScreenShakeXOffset": [
+0
+],
+"gScreenShakeYOffset": [
+0
+],
+"gUnk_3000050": [
+0,
+2304
+],
+"gSpritesetNumber": [
+0,
+6,
+8,
+10,
+11,
+23,
+30,
+47,
+51,
+55,
+61,
+84
+],
+"gCurrentClipdataAffectingAction": [
+0
+],
+"gSpritesetEntryUsed": [
+0,
+1,
+2
+],
+"gSoundEventCounter": [
+2,
+3,
+153
+],
+"gPreviousSoundEvent": [
+1,
+2,
+152
+],
+"gUnk_3000064": [
+0
+],
+"gCurrentAffectingClipdata": [
+0,
+65536,
+131072,
+262144,
+327680,
+393216
+],
+"gSaXSpawnPosition": [
+29297536,
+31393312,
+37683456,
+37684160,
+37685120,
+41877760,
+46073728,
+79626496,
+79627200,
+121570240,
+163513280,
+4294967295
+],
+"gScreenShakeY": [
+0
+],
+"gScreenShakeX": [
+0,
+279,
+8388632,
+8388662,
+8388692,
+8388722,
+8389154,
+8389184,
+8389214,
+25166124,
+25166154,
+25166184
+],
+"gInGameTimer": [
+20185088,
+53739520,
+70516736,
+84614657,
+87293952,
+101391873,
+118169089,
+134946305,
+151723521,
+724762624,
+772414977,
+789192193
+],
+"gMaxInGameTimeFlag": [
+0
+],
+"gXParasiteTargetYPosition": [
+0,
+320,
+384,
+448,
+512,
+704,
+896,
+1152,
+1344,
+1408,
+1984,
+2432
+],
+"gXParasiteTargetXPosition": [
+0,
+352,
+416,
+544,
+608,
+736,
+992,
+1056,
+1120,
+1184,
+3232,
+3680
+],
+"gAbilityRestingYPosition": [
+0,
+320,
+384,
+896,
+960,
+1024,
+1472,
+1600
+],
+"gAbilityRestingXPosition": [
+0,
+544,
+608,
+672,
+1056,
+1120,
+1184,
+1248,
+1376,
+1632,
+2016,
+3424
+],
+"gSerrisSpawnYPosition": [
+0,
+1408
+],
+"gSerrisSpawnXPosition": [
+0,
+2784
+],
+"gBossFormationSpriteId": [
+0,
+58,
+75
+],
+"gCoreXFormationSpriteId": [
+0,
+63,
+68
+],
+"gAtmosphericStabilizersOnline": [
+0,
+31
+],
+"gMissileGeronsDestroyed": [
+0,
+7
+],
+"gSuperMissileGeronsDestroyed": [
+0,
+15
+],
+"gPowerBombGeronsDestroyed": [
+0,
+3328
+],
+"gGadorasDestroyed": [
+0,
+1023
+],
+"gMissileHatchDestroyed": [
+0,
+1
+],
+"gWaterLowered": [
+0,
+1
+],
+"gPreviousVerticalCollisionCheck": [
+0
+],
+"gPreviousCollisionCheck": [
+0,
+17
+],
+"gIgnoreSamusAndSpriteCollision": [
+0
+],
+"gSpriteRandomNumber": [
+1,
+2,
+3,
+4,
+5,
+6,
+7,
+8,
+9,
+12,
+13,
+15
+],
+"gBossWork0": [
+0
+],
+"gBossWork1": [
+0,
+1
+],
+"gBossWork2": [
+0,
+14
+],
+"gBossWork3": [
+0,
+15,
+180
+],
+"gBossWork4": [
+0
+],
+"gBossWork5": [
+0
+],
+"gMissileHighlightStatus": [
+0,
+1
+],
+"gPowerBombHighlightStatus": [
+0,
+1
+],
+"gMinimapUpdateFlag": [
+0
+],
+"gEnergyDigits": [
+512,
+1287,
+1543,
+1544,
+2055,
+2313,
+33556745
+],
+"gMaxEnergyDigits": [
+2313,
+33556745
+],
+"gMissileDigits": [
+256,
+132105,
+132352
+],
+"gPowerBombDigits": [
+256,
+1795,
+1796
+],
+"gEscapeStatus": [
+0
+],
+"gEscapeTimerCounter": [
+0
+],
+"gCurrentParticleEffectOamFramePointer": [
+0,
+138322440,
+138322466,
+138322498,
+138324902,
+138324910,
+138341024,
+138341048,
+138342586,
+140045580,
+140045588
+],
+"gArmCannonY": [
+384,
+416,
+512,
+576,
+640,
+704,
+1088,
+1152,
+1344,
+1792,
+2432,
+4480
+],
+"gArmCannonX": [
+192,
+224,
+256,
+576,
+896,
+960,
+1568,
+1856,
+2176,
+2816,
+2880,
+5760
+],
+"gPauseScreenFlag": [
+0,
+2
+],
+"gUnk_3000b85": [
+0,
+2
+],
+"gPreviousArea": [
+0,
+1,
+2,
+3,
+4,
+5,
+6
+],
+"gEventCounter": [
+0,
+99,
+101
+],
+"gPreviousNavigationConversation": [
+1,
+53,
+54
+],
+"gPreviousCutscene": [
+0,
+7
+],
+"gRoomEventTrigger": [
+0
+],
+"gIsLoadingFile": [
+0
+],
+"gMostRecentSaveFile": [
+0
+],
+"gUnk_3000b8f": [
+0
+],
+"gCurrentCutscene": [
+0
+],
+"gMainGameMode": [
+1,
+3
+],
+"gSubGameMode1": [
+0,
+1,
+2,
+3
+],
+"gSubGameMode2": [
+0
+],
+"gUnk_3000be3": [
+1
+],
+"gClearedEveryFrame": [
+0
+],
+"gFrameCounter8Bit": [
+88,
+109,
+202,
+203,
+204,
+205,
+206,
+251,
+252,
+253,
+254,
+255
+],
+"gVBlankRequestFlag": [
+0
+],
+"gButtonInput": [
+0,
+2,
+32,
+34,
+256,
+258
+],
+"gButtonInputCopy": [
+0,
+2,
+32,
+34,
+256,
+258
+],
+"gChangedInput": [
+0,
+2,
+32,
+256
+],
+"gNextOamSlot": [
+12,
+13,
+19,
+21,
+22,
+24,
+30,
+33,
+35,
+37,
+41,
+55
+],
+"gWrittenToMosaic_H": [
+0
+],
+"gWrittenToMosaic_L": [
+0
+],
+"gWrittenToBldy": [
+0,
+15
+],
+"gWrittenToBldalpha_Eva": [
+0,
+7,
+10,
+16
+],
+"gWrittenToBldalpha_Evb": [
+0,
+6,
+9,
+16
+],
+"gBg0XPosition": [
+0,
+128,
+448,
+512,
+1088,
+1792,
+2048,
+3008,
+3968,
+64672,
+64736,
+65440
+],
+"gBg0YPosition": [
+0,
+128,
+192,
+256,
+768,
+832,
+1408,
+2048,
+65025,
+65153,
+65217,
+65281
+],
+"gBg1XPosition": [
+0,
+128,
+448,
+1080,
+1088,
+2048,
+3008,
+3968,
+4928
+],
+"gBg1YPosition": [
+0,
+128,
+192,
+256,
+320,
+768,
+832,
+896,
+1408,
+2048,
+3968,
+4608
+],
+"gBg2XPosition": [
+0,
+128,
+448,
+1080,
+1088,
+2048,
+3008,
+3968,
+4928
+],
+"gBg2YPosition": [
+0,
+128,
+192,
+256,
+320,
+768,
+832,
+896,
+1408,
+2048,
+3968,
+4608
+],
+"gBg3XPosition": [
+0,
+64,
+128,
+224,
+544,
+1024,
+1088,
+1504,
+1984,
+2048,
+4928,
+65408
+],
+"gBg3YPosition": [
+0,
+64,
+256,
+288,
+576,
+640,
+896,
+1280,
+3840,
+65408,
+65472,
+65504
+],
+"gUnk_3001234": [
+0,
+560
+],
+"gUnk_3001236": [
+0,
+65496
+],
+"gDemoState": [
+0
+],
+"gPoseLock": [
+0
+],
+"gPreviousSamusField0": [
+0
+],
+"gPreviousXPosition": [
+224,
+256,
+288,
+608,
+928,
+992,
+1600,
+1888,
+2208,
+2848,
+2912,
+5792
+],
+"gPreviousYPosition": [
+447,
+479,
+575,
+639,
+703,
+767,
+1151,
+1215,
+1407,
+1855,
+2495,
+4543
+],
+"gSamusUnderwaterFlag": [
+0,
+1
+],
+"gPreventMovementTimer": [
+0
+],
+"gDisableDrawingSamusAndScrollingFlag": [
+0
+],
+"gPreviousPositionCounter": [
+112,
+113,
+114,
+120,
+136,
+137,
+138,
+139,
+140,
+141,
+162,
+183
+],
+"gUnk_300144e": [
+0,
+1
+],
+"gUnk_300144f": [
+0
+],
+"gVBlankCallback": [
+134275357,
+134275817,
+134703269
+],
+"gHBlankCallback": [
+0,
+50338161
+],
+"gVCountCallback": [
+0
+],
+"gSoundCodeAPointer": [
+50345561
+],
+"gSoundCodeBPointer": [
+50347189
+],
+"gSoundCodeCPointer": [
+50347357
+],
+"gSamusUseYVelocityForX": [
+0
+],
+"gDemoInputCounter": [
+0
+],
+"gDemoInputTimer": [
+0
+],
+"gDemoInput": [
+0
+],
+"gNotPressingUp": [
+1
+],
+"gSamusPaletteLength": [
+64
+],
+"gUnk_3004d8c": [
+0
+],
+"gWrittenToWin1H": [
+0
+],
+"gWrittenToWin1V": [
+0
+],
+"gWrittenToBldcnt_Special": [
+0
+],
+"gElevatorDirection": [
+0
+],
+"gCurrentMusicTrack": [
+15,
+30,
+65566
+],
+"gDoorPositionStart": [
+262190,
+327682,
+327696,
+327711,
+393218,
+458776,
+458783,
+983042,
+983056,
+983086,
+1638416,
+2293776
+],
+"gSamusDoorPositionOffset": [
+0
+],
+"gUnk_3004e3a": [
+0
+],
+"gLockedHatches": [
+0,
+1,
+3,
+7
+],
+"gDestinationRoom": [
+0,
+20,
+26,
+34,
+40,
+60
+],
+"gBg3CntDuringDoorTransition": [
+0
+],
+"gBg1CntDuringDoorTransition": [
+0
+],
+"gUnk_3004e42": [
+0
+],
+"gUnk_3004e44": [
+0,
+337,
+865,
+1633,
+1889
+],
+"gUnk_3004e48": [
+0
+],
+"gEventBasedEffectInfo": [
+0,
+8257536,
+8323072
+],
+"gLastTankCollected": [
+0
+],
+"gActiveBombChainTypes": [
+0
+],
+"gAnimatedPaletteTiming": [
+0,
+256,
+257,
+772,
+773,
+1026,
+1029,
+1792,
+2051,
+64256,
+64520,
+65025
+],
+"gHatchFlashAnimation": [
+0,
+6,
+7,
+256,
+257,
+258,
+519,
+773,
+774,
+775,
+1024,
+1025
+],
+"gAnimatedPaletteAndTileset": [
+0,
+5,
+21,
+276,
+768,
+769,
+770,
+771,
+776,
+777,
+778,
+1543
+],
+"gScrollCounter": [
+102,
+103,
+104,
+110,
+126,
+127,
+128,
+129,
+130,
+131,
+152,
+173
+],
+"gClipdataCodePointer": [
+50336901
+],
+"gCurrentRoomScrollDataPointer": [
+138188940,
+138873068,
+138875008,
+138876128,
+138876876,
+138881080,
+138883360,
+138884300,
+138885336,
+138887384,
+138889272,
+138890072
+],
+"gUnk_30053f8": [
+0,
+22,
+23,
+46,
+239
+],
+"gUnk_30053f9": [
+0,
+11
+],
+"gHazeProcessCodePointer": [
+0,
+50337541
+],
+"gMaintainedInput": [
+0
+],
+"gInterruptCodePointer": [
+50334696
+]
+},
+"holes": {
+"030000C4": {
+"size": 4,
+"used": false,
+"varies": false
+},
+"030000E0": {
+"size": 8,
+"used": false,
+"varies": false
+},
+"0300010C": {
+"size": 4,
+"used": false,
+"varies": false
+},
+"03000132": {
+"size": 6,
+"used": false,
+"varies": false
+},
+"03000958": {
+"size": 8,
+"used": false,
+"varies": false
+},
+"03000B90": {
+"size": 64,
+"used": true,
+"varies": true
+},
+"030011EF": {
+"size": 7,
+"used": false,
+"varies": false
+},
+"030011FE": {
+"size": 14,
+"used": false,
+"varies": false
+},
+"03001210": {
+"size": 14,
+"used": false,
+"varies": false
+},
+"03001238": {
+"size": 10,
+"used": false,
+"varies": false
+},
+"03003430": {
+"size": 12,
+"used": false,
+"varies": false
+},
+"03003E0C": {
+"size": 4,
+"used": false,
+"varies": false
+},
+"03004CF4": {
+"size": 40,
+"used": false,
+"varies": false
+},
+"03004D1D": {
+"size": 11,
+"used": false,
+"varies": false
+},
+"03004DD0": {
+"size": 4,
+"used": false,
+"varies": false
+},
+"03005132": {
+"size": 6,
+"used": true,
+"varies": true
+},
+"03005312": {
+"size": 6,
+"used": true,
+"varies": true
+},
+"03005402": {
+"size": 46,
+"used": true,
+"varies": true
+},
+"03005630": {
+"size": 10700,
+"used": true,
+"varies": true
+}
+},
+"dumps": 764
+}

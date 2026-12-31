@@ -1,0 +1,62 @@
+import java.io.File;
+
+// Exercise MainActivity's session methods on a plain JVM. Fake only the Android
+// event loop, UI and native calls. No gameplay should precede state restoration.
+class SessionTest {
+    boolean picking, started, starting, quitting, ffOn, codeHealth, devUsed, closed, unloaded;
+    Runnable pendingStart;
+    String kitState = "ready", error, path;
+    File romFile = new File("test.gba"), stateDir = new File(".");
+    int loadResult, restoreResult;
+    String savesIn;
+    SessionTest ui=this, emu=this, ra=this, Native=this, Crash=this, titleMusic=this;
+    boolean musicOff, musicLater;
+    boolean isFinishing(){return false;}
+    boolean isDestroyed(){return false;}
+    void post(Runnable r){r.run();}
+    void call(Runnable r, long ms){r.run();}
+    void stage(String s){}
+    void note(String s){}
+    void notice(String s){error=s;}
+    void stop(){musicOff=true;}
+    void soon(){musicLater=true;}
+    void evalMenu(String s){}
+    File saveDir(){return new File("usa");}
+    void saveDir(String s){savesIn=new File(s).getName();}
+    int load(String s){assert musicOff : "a recording still has the core"; assert "usa".equals(savesIn) : "the save folder comes first"; return loadResult;}
+    int stateLoad(String s){path=new File(s).getName(); return restoreResult;}
+    void unload(){unloaded=true;}
+    void newSession(){assert loadResult==0 && restoreResult==0;}
+    String romKey(){return "";}
+    void gameStart(String p,String k,boolean fresh,String hint){assert fresh==(path==null);}
+    void closeMenu(){closed=true;}
+    void osd(String s){}
+    void evalLink(String s){}
+    // METHODS
+    public static void main(String[] args) throws Exception {
+        SessionTest s=new SessionTest();
+        s.romFile.createNewFile();
+        s.loadResult=-1;
+        s.startGame(false);
+        assert !s.started && !s.closed && s.error!=null && !s.starting && s.musicLater;
+        s=new SessionTest();
+        s.restoreResult=-1;
+        s.startGame(true);
+        assert "auto.st".equals(s.path) && s.unloaded && !s.started && !s.closed && s.error!=null;
+        s=new SessionTest();
+        s.kitState="working";
+        s.startSession("slot3");
+        assert !s.started && s.path==null && s.pendingStart!=null;
+        s.kitState="ready";
+        s.pendingStart.run();
+        assert "slot3.st".equals(s.path) && s.started && s.closed && !s.starting;
+        s=new SessionTest();
+        s.picking=true;
+        s.startGame(false);
+        assert !s.started && !s.starting && s.savesIn==null && s.error!=null;   // a picked ROM still being read (0.31)
+        s=new SessionTest();
+        s.startGame(false);
+        assert s.started && s.closed && s.path==null && !s.musicLater;
+        System.out.println("PASS: ROM failure, Continue failure, deferred slot load, a ROM still being read and fresh launch");
+    }
+}

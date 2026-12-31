@@ -1,0 +1,8 @@
+out/*
+!out/android/
+out/android/*
+!out/android/libfusiondual.so
+tests/scene3d/out/
+*.apk
+tools/*.keystore*
+__pycache__/

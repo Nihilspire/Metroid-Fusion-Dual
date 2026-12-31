@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><style>html,body{margin:0;background:#000}canvas{display:block}</style></head>
+<body><canvas id="c" width="960" height="640"></canvas>
+<script>
+// Renders SceneDump output with Renderer3D's own shaders and camera (WebGL1 = GLES2).
+// window.load(b64) once, then window.draw(name, hud) per camera. window.FS and window.VS come from Renderer3D.java.
+function persp(fov, asp, n, f) { const t = 1 / Math.tan(fov * Math.PI / 360), m = new Float32Array(16);
+  m[0] = t / asp; m[5] = t; m[10] = (f + n) / (n - f); m[11] = -1; m[14] = 2 * f * n / (n - f); return m; }
+function lookAt(e, c, u) {
+  let f = [c[0]-e[0], c[1]-e[1], c[2]-e[2]]; let l = Math.hypot(...f); f = f.map(v => v / l);
+  let s = [f[1]*u[2]-f[2]*u[1], f[2]*u[0]-f[0]*u[2], f[0]*u[1]-f[1]*u[0]]; l = Math.hypot(...s); s = s.map(v => v / l);
+  const uu = [s[1]*f[2]-s[2]*f[1], s[2]*f[0]-s[0]*f[2], s[0]*f[1]-s[1]*f[0]];
+  const m = new Float32Array(16);
+  m[0]=s[0]; m[4]=s[1]; m[8]=s[2]; m[1]=uu[0]; m[5]=uu[1]; m[9]=uu[2]; m[2]=-f[0]; m[6]=-f[1]; m[10]=-f[2]; m[15]=1;
+  m[12]=-(s[0]*e[0]+s[1]*e[1]+s[2]*e[2]); m[13]=-(uu[0]*e[0]+uu[1]*e[1]+uu[2]*e[2]); m[14]=(f[0]*e[0]+f[1]*e[1]+f[2]*e[2]); return m; }
+function mul(a, b) { const o = new Float32Array(16);
+  for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { let s = 0; for (let k = 0; k < 4; k++) s += a[k*4+j] * b[i*4+k]; o[i*4+j] = s; } return o; }
+let gl, pg, S, W, H;
+const U = n => gl.getUniformLocation(pg, n);
+function attrs() { [['aPos', 3, 0], ['aUv', 2, 12], ['aShade', 1, 20], ['aKind', 1, 24]].forEach(([n, s, off]) => {
+  const l = gl.getAttribLocation(pg, n); if (l < 0) return; gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, s, gl.FLOAT, false, 28, off); }); }
+window.load = function (b64) {
+  const raw = Uint8Array.from(atob(b64), c => c.charCodeAt(0)), dv = new DataView(raw.buffer);
+  const h = []; for (let i = 0; i < 30; i++) h.push(dv.getInt32(i * 4, true));
+  const fl = i => dv.getFloat32(i * 4, true);
+  const [nd, nm, nf, ns, mapped, camX, camY, sky, farOn, foreSlot] = h;
+  let o = 120; const vert = n => { const v = new Float32Array(raw.buffer.slice(o, o + n * 28)); o += n * 28; return v; };
+  const Far = vert(6), Mid = vert(nd), Main = vert(nm), Fore = vert(nf), Spr = vert(ns), Sheet = vert(h[21] + h[22]);
+  const tex = n => { const v = raw.slice(o, o + n); o += n; return v; };
+  const TEX = 1024, N = TEX * TEX;
+  const pal = tex(1024), far = tex(512 * 512), mid = tex(N), mn = tex(N), fore = tex(N), atlas = tex(512 * 512 * 4), hud = tex(256 * 256 * 4), sheet = tex(512 * 512), skyT = tex(1024);
+  // 0.14: where each sprite group's fronts start (fDeep, fBehind, fFront). A dump from before has none: its groups are drawn the old way.
+  const fronts = o + 12 <= raw.length ? [dv.getInt32(o, true), dv.getInt32(o + 4, true), dv.getInt32(o + 8, true)] : null;
+  // 0.16: the first nWall sprite vertices are painted on BG2's wall (none in older dumps)
+  const nWall = o + 16 <= raw.length ? dv.getInt32(o + 12, true) : 0;
+  const cv = document.getElementById('c'); cv.width = innerWidth; cv.height = innerHeight; W = cv.width; H = cv.height;
+  gl = cv.getContext('webgl', { antialias: false, preserveDrawingBuffer: true });
+  const sh = (t, s) => { const x = gl.createShader(t); gl.shaderSource(x, s); gl.compileShader(x); if (!gl.getShaderParameter(x, gl.COMPILE_STATUS)) throw gl.getShaderInfoLog(x); return x; };
+  pg = gl.createProgram(); gl.attachShader(pg, sh(gl.VERTEX_SHADER, window.VS)); gl.attachShader(pg, sh(gl.FRAGMENT_SHADER, window.FS)); gl.linkProgram(pg); gl.useProgram(pg);
+  const mk = (w, h, fmt, data, rep) => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
+    gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); gl.texImage2D(gl.TEXTURE_2D, 0, fmt, w, h, 0, fmt, gl.UNSIGNED_BYTE, data);
+    [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER].forEach(p => gl.texParameteri(gl.TEXTURE_2D, p, gl.NEAREST));
+    [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T].forEach(p => gl.texParameteri(gl.TEXTURE_2D, p, rep ? gl.REPEAT : gl.CLAMP_TO_EDGE)); return t; };
+  const buf = v => { const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, v, gl.STATIC_DRAW); return b; };
+  S = { fronts, nWall, lightX: fl(27), lightY: fl(28), farScale: fl(29), nDeep: h[26], skyGrad: h[23], midSrc: fl(24), midDst: fl(25), tSky: mk(1, 256, gl.RGBA, skyT), nd, nm, nf, ns, nBehind: h[20], nSheet: h[21], nTop: h[22], tSheet: mk(512, 512, gl.LUMINANCE, sheet, 1), bSheet: buf(Sheet.length ? Sheet : new Float32Array(7)), mapped, camX, camY, sky, farOn, foreSlot, foreSrc: fl(10), foreDst: fl(11), farSrc: fl(12), farDst: fl(13), fadeR: fl(14), fadeA: fl(15),
+        tPal: mk(256, 1, gl.RGBA, pal), tFar: mk(512, 512, gl.LUMINANCE, far, 1), tMid: mk(TEX, TEX, gl.LUMINANCE, mid, 1), tMain: mk(TEX, TEX, gl.LUMINANCE, mn, 1), tFore: mk(TEX, TEX, gl.LUMINANCE, fore, 1),
+        tAtlas: mk(512, 512, gl.RGBA, atlas), tHud: mk(256, 256, gl.RGBA, hud),
+        bFar: buf(Far), bMid: buf(Mid), bMain: buf(Main), bFore: buf(Fore), bSpr: buf(Spr) };
+  return { nd, nm, nf, ns, mapped, camX, camY, foreSlot };
+};
+// Renderer3D.preset + its target
+window.cams = function (name) {
+  return { tilt: [16, 0, 1], diorama: [30, -24, 0.92], low: [-10, 18, 1.05], far: [22, 0, 0.62], hero: [20, 30, 0.78], flat: [0, 0, 1] }[name];
+};
+// lit: LIGHT ON SAMUS
+window.draw = function (name, hud, lit) {
+  const FOV = 32, asp = W / H, cx = S.camX + 120, cy = -(S.camY + 80);
+  let m, mFar, fox = 0, foy = 0;
+  if (name === 'ortho') {
+    // Straight on with no perspective: every layer lands exactly where the 2D picture has it. tests/sweep.py compares the two. BG3's quad is sized for
+    // the perspective camera (Scene3D.updateFar), so it gets its size back here.
+    const ortho = s => { const o = new Float32Array(16); o[0] = 2 / 240 / s; o[5] = 2 / 160 / s; o[10] = -1 / 500; o[15] = 1; o[12] = -cx * o[0]; o[13] = -cy * o[5]; return o; };
+    const camD = 80 / Math.tan(16 * Math.PI / 180) + 15;
+    m = ortho(1); mFar = ortho((camD + 150) / camD);
+  } else {
+    const [pitch, yaw, zoom] = cams(name);
+    const halfH = Math.max(80, 120 / asp) / zoom, dist = halfH / Math.tan(FOV * Math.PI / 360) + 16, p = pitch * Math.PI / 180, y = yaw * Math.PI / 180;
+    const eye = [cx + dist * Math.sin(y) * Math.cos(p), cy + dist * Math.sin(p), dist * Math.cos(y) * Math.cos(p)];
+    m = mul(persp(FOV, asp, 40, 3000), lookAt(eye, [cx, cy, 0], [0, 1, 0]));
+    // BG3 centred where the camera's middle line meets it (Scene3D.setCamera's farOx, farOy; SceneDump writes it uncentred)
+    const ez = eye[2]; fox = -150 * (eye[0] - cx) / ez; foy = -150 * (eye[1] - cy) / ez;
+    const t = new Float32Array(16); t[0] = t[5] = t[10] = t[15] = 1; t[12] = fox; t[13] = foy;
+    mFar = mul(m, t);
+  }
+  const r = ((S.sky >> 16) & 255) / 255, g = ((S.sky >> 8) & 255) / 255, b = (S.sky & 255) / 255;
+  const dim = lit ? 0.3 : 1;
+  gl.viewport(0, 0, W, H); gl.clearColor(r * dim, g * dim, b * dim, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+  gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LESS); gl.depthMask(true); gl.disable(gl.CULL_FACE); gl.disable(gl.BLEND);
+  gl.useProgram(pg);
+  if (S.skyGrad) {
+    const v = 160 / 256, q = new Float32Array([-1,-1,0,0,v,1,2, 1,-1,0,1,v,1,2, 1,1,0,1,0,1,2, -1,-1,0,0,v,1,2, 1,1,0,1,0,1,2, -1,1,0,0,0,1,2]);
+    const sb = gl.createBuffer(), id = new Float32Array(16); id[0] = id[5] = id[10] = id[15] = 1;
+    gl.bindBuffer(gl.ARRAY_BUFFER, sb); gl.bufferData(gl.ARRAY_BUFFER, q, gl.STATIC_DRAW); attrs();
+    gl.disable(gl.DEPTH_TEST); gl.uniformMatrix4fv(U('uMvp'), false, id); gl.uniform1i(U('uTex'), 0); gl.uniform1i(U('uMode'), 2);
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, S.tSky); gl.drawArrays(gl.TRIANGLES, 0, 6); gl.enable(gl.DEPTH_TEST); gl.deleteBuffer(sb);
+  }
+  gl.uniformMatrix4fv(U('uMvp'), false, m); gl.uniform1i(U('uTex'), 0); gl.uniform1i(U('uPal'), 1); gl.uniform1i(U('uMask'), 2); gl.uniform1i(U('uMode'), 0);
+  gl.uniform4f(U('uFade'), S.fadeR, S.fadeR, S.fadeR, S.fadeA); gl.uniform2f(U('uBlend'), 1, 0);
+  gl.uniform1f(U('uLightOn'), lit ? 1 : 0);
+  gl.uniform3f(U('uLight'), cx + fox + (S.lightX - cx) * S.farScale, cy + foy + (S.lightY - cy) * S.farScale, S.farScale);
+  gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, S.tPal); gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, S.tMain); gl.activeTexture(gl.TEXTURE0);
+  // the comparison with the 2D picture leaves out the lighting, which is the point of the other cameras
+  const noShade = () => { if (name !== 'ortho') return; const l = gl.getAttribLocation(pg, 'aShade'); gl.disableVertexAttribArray(l); gl.vertexAttrib1f(l, 1); };
+  const dr = (t, bu, n) => { if (!n) return; gl.bindTexture(gl.TEXTURE_2D, t); gl.bindBuffer(gl.ARRAY_BUFFER, bu); attrs(); noShade(); gl.drawArrays(gl.TRIANGLES, 0, n); };
+  if (S.farOn) {
+    const bl = S.farDst > 0 || S.farSrc < 1;
+    if (bl) { gl.uniform1i(U('uMode'), 3); gl.uniform2f(U('uBlend'), S.farSrc, S.farDst); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.SRC_ALPHA); }
+    gl.uniformMatrix4fv(U('uMvp'), false, mFar); dr(S.tFar, S.bFar, 6); gl.uniformMatrix4fv(U('uMvp'), false, m);
+    if (bl) { gl.disable(gl.BLEND); gl.uniform1i(U('uMode'), 0); }
+  }
+  const sheet = (first, n) => { if (!n) return; const bl = S.foreDst > 0 || S.foreSrc < 1;
+    gl.uniform1i(U('uMode'), 3); gl.uniform2f(U('uBlend'), S.foreSrc, S.foreDst);
+    if (bl) { gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.SRC_ALPHA); gl.depthMask(false); }
+    gl.bindTexture(gl.TEXTURE_2D, S.tSheet); gl.bindBuffer(gl.ARRAY_BUFFER, S.bSheet); attrs(); gl.drawArrays(gl.TRIANGLES, first, n);
+    if (bl) { gl.disable(gl.BLEND); gl.depthMask(true); }
+    gl.uniform1i(U('uMode'), 0); };
+  const fore = () => { if (S.nSheet) { sheet(0, S.nSheet); return; } if (!S.nf) return; const bl = S.foreDst > 0 || S.foreSrc < 1;
+    gl.uniform1i(U('uMode'), 3); gl.uniform2f(U('uBlend'), S.foreSrc, S.foreDst);
+    if (bl) { gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.SRC_ALPHA); gl.depthMask(false); }
+    dr(S.tFore, S.bFore, S.nf);
+    if (bl) { gl.disable(gl.BLEND); gl.depthMask(true); }
+    gl.uniform1i(U('uMode'), 0); };
+  gl.uniform3f(U('uLight'), S.lightX, S.lightY, 1);
+  if (S.foreSlot === 3) fore();
+  // Renderer3D.drawSprites: a group's sides by depth, pushed back a little, then its fronts in the game's order, each over the last (0.14).
+  // deep: the group behind BG2, drawn with no depth test. g: which group, for S.fronts.
+  const spr = (first, end, g, deep) => { if (end <= first) return; gl.uniform1i(U('uMode'), 1); if (deep) gl.disable(gl.DEPTH_TEST);
+    gl.bindTexture(gl.TEXTURE_2D, S.tAtlas); gl.bindBuffer(gl.ARRAY_BUFFER, S.bSpr); attrs(); noShade();
+    if (!S.fronts) { gl.depthFunc(gl.LEQUAL); gl.drawArrays(gl.TRIANGLES, first, end - first); }
+    else {
+      const faces = S.fronts[g];
+      if (faces > first) { gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1, 4); gl.drawArrays(gl.TRIANGLES, first, faces - first); gl.disable(gl.POLYGON_OFFSET_FILL); }
+      gl.depthFunc(gl.ALWAYS); gl.drawArrays(gl.TRIANGLES, faces, end - faces);
+    }
+    gl.depthFunc(gl.LESS); if (deep) gl.enable(gl.DEPTH_TEST); gl.uniform1i(U('uMode'), 0); };
+  spr(S.nWall, S.nDeep, 0, true);
+  const midBl = S.midDst > 0 || S.midSrc < 1;
+  if (midBl) { gl.uniform1i(U('uMode'), 3); gl.uniform2f(U('uBlend'), S.midSrc, S.midDst); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.SRC_ALPHA); gl.depthMask(false); }
+  dr(S.tMid, S.bMid, S.nd);
+  if (midBl) { gl.disable(gl.BLEND); gl.depthMask(true); gl.uniform1i(U('uMode'), 0); }
+  dr(S.tMain, S.bMain, S.nm);
+  // Renderer3D.drawWall: on BG2's face, by depth with the terrain, over each other in the game's order (no depth writes)
+  if (S.nWall) { gl.uniform1i(U('uMode'), 1); gl.bindTexture(gl.TEXTURE_2D, S.tAtlas); gl.bindBuffer(gl.ARRAY_BUFFER, S.bSpr); attrs(); noShade();
+    gl.depthMask(false); gl.drawArrays(gl.TRIANGLES, 0, S.nWall); gl.depthMask(true); gl.uniform1i(U('uMode'), 0); }
+  sheet(S.nSheet, S.nTop);
+  gl.clear(gl.DEPTH_BUFFER_BIT);
+  spr(S.nDeep, S.nBehind, 1, false);
+  if (S.foreSlot === 1) { gl.disable(gl.DEPTH_TEST); fore(); gl.enable(gl.DEPTH_TEST); }
+  spr(S.nBehind, S.ns, 2, false);
+  if (hud !== false) {
+    const a2 = 1.5; let rw = W, rh = W / a2; if (rh > H) { rh = H; rw = H * a2; }
+    const rx = (W - rw) / 2, ry = (H - rh) / 2, q = new Float32Array(16), sx = rw / 240, sy = rh / 160;
+    q[0] = 2 / W * sx; q[5] = -2 / H * sy; q[10] = 1; q[15] = 1; q[12] = 2 * rx / W - 1; q[13] = 1 - 2 * ry / H;
+    const u = 240 / 256, v = 160 / 256;
+    const hq = new Float32Array([0,160,0,0,v,1,4, 240,160,0,u,v,1,4, 240,0,0,u,0,1,4, 0,160,0,0,v,1,4, 240,0,0,u,0,1,4, 0,0,0,0,0,1,4]);
+    const hb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, hb); gl.bufferData(gl.ARRAY_BUFFER, hq, gl.STATIC_DRAW); attrs();
+    gl.disable(gl.DEPTH_TEST); gl.uniformMatrix4fv(U('uMvp'), false, q); gl.uniform1i(U('uMode'), 2);
+    gl.bindTexture(gl.TEXTURE_2D, S.tHud); gl.drawArrays(gl.TRIANGLES, 0, 6); gl.deleteBuffer(hb);
+  }
+  return gl.getError();
+};
+</script></body></html>

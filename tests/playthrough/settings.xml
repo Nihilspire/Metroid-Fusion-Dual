@@ -1,0 +1,14 @@
+<?xml version='1.0' encoding='utf-8' standalone='yes' ?>
+<map>
+    <int name="defaultsVer" value="1" />
+    <boolean name="dev3d" value="true" />
+    <string name="cam3d">low</string>
+    <boolean name="light3d" value="true" />
+    <boolean name="fxLight" value="true" />
+    <boolean name="fxLiquid" value="true" />
+    <boolean name="fxShadow" value="true" />
+    <boolean name="fxAir" value="true" />
+    <boolean name="fxClean" value="true" />
+    <boolean name="music" value="false" />
+    <string name="romName">Metroid Fusion (USA).gba</string>
+</map>

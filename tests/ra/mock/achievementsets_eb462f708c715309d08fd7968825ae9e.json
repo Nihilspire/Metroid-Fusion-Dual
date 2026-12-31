@@ -1,0 +1,27 @@
+{"Success":true,"GameId":785,"Title":"MOCK SET (not RA's)","ConsoleId":5,"ImageIconUrl":"http://mock.invalid/Images/90000.png",
+"RichPresenceGameId":785,"RichPresencePatch":"","Sets":[{"AchievementSetId":1,"GameId":785,"Title":null,"Type":"core",
+"ImageIconUrl":"http://mock.invalid/Images/90000.png","Achievements":[
+{"ID":900001,"Title":"Test clock","Description":"20 frames with the in-game timer's frame count at 0x00013B, IWRAM, changing","Flags":3,"Points":5,
+ "MemAddr":"0xH00013b!=d0xH00013b.20.","Author":"mock","BadgeName":"90001","Created":1,"Modified":1,"Rarity":3.25,
+ "BadgeURL":"http://elsewhere.invalid/Badge/90001.png"},
+{"ID":900002,"Title":"Test Sector 3, 99 energy","Description":"Sector 3 at 0x00002C with 99 energy, 16 bits at 0x001310","Flags":3,"Points":5,
+ "MemAddr":"0xH00002c=3_0x 001310=99","Author":"mock","BadgeName":"90002","Created":1,"Modified":1,
+ "Rarity":41.5,"Type":"missable"},
+{"ID":900003,"Title":"Test map","Description":"50000 or more in the minimap's first 32 bits [EWRAM 0x03C000] & a “quote”","Flags":3,"Points":5,
+ "MemAddr":"0xX03c000>=50000","Author":"mock","BadgeName":"../x","Created":1,"Modified":1},
+{"ID":900004,"Title":"Test 600 frames","Description":"600 frames in Sector 3","Flags":3,"Points":5,
+ "MemAddr":"M:0xH00002c=3.600.","Author":"mock","BadgeName":"90004","Created":1,"Modified":1,"Type":"progression"},
+{"ID":900005,"Title":"Test battery save","Description":"the last byte of the save RA maps, 0x057FFF, is 0x5A","Flags":3,"Points":5,
+ "MemAddr":"0xH057fff=90","Author":"mock","BadgeName":"90005","Created":1,"Modified":1},
+{"ID":900006,"Title":"Test past the save","Description":"reads 0x058000, past RA's GBA map","Flags":3,"Points":5,
+ "MemAddr":"0xH058000=1","Author":"mock","BadgeName":"90006","Created":1,"Modified":1},
+{"ID":101000001,"Title":"Warning: Unknown Emulator","Description":"Hardcore unlocks cannot be earned using this emulator.",
+ "Flags":3,"Points":0,"MemAddr":"1=1.300.","Author":"","BadgeName":"00000","Created":1,"Modified":1,"Rarity":0},
+{"ID":101000002,"Title":"Warning: Outdated Emulator (please update)","Description":"made up: the title alone marks it",
+ "Flags":3,"Points":0,"MemAddr":"1=1.360.","Author":"","BadgeName":"00000","Created":1,"Modified":1,"Rarity":0}
+],"Leaderboards":[]},
+{"AchievementSetId":2,"GameId":99400,"Title":"MOCK BONUS SUBSET","Type":"bonus",
+"ImageIconUrl":"http://mock.invalid/Images/90100.png","Achievements":[
+{"ID":900101,"Title":"Test bonus","Description":"30 frames with EWRAM's last byte, 0x047FFF, not 0","Flags":3,"Points":1,
+ "MemAddr":"0xH047fff!=0.30.","Author":"mock","BadgeName":"90101","Created":1,"Modified":1}
+],"Leaderboards":[]}]}
