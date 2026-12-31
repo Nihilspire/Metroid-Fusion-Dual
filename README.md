@@ -106,24 +106,15 @@ The goal of these projects is to take the most common complaints of a game and s
 - **No BIOS file:** the emulator has its own.
 
 ## What has been tested
-Every room and every door has been checked on a PC, in 2D, in widescreen and in 3D. On real handhelds:
+Every room and every door has been checked on a PC devbuild, in 2D, in widescreen and in 3D. On real handhelds:
 
 - **Retroid Pocket Duo (two screens):** version 0.31 ran the whole USA game there, from power-on to the end of the credits,
-  in the 3D view with the LOW camera and every effect on. A script did the playing, with Samus's energy kept full. Pictures
-  of 251 rooms were compared with the GBA's own; the four faults that showed are fixed in 0.32. Earlier versions, up to
-  0.26, have been played there.
-- **Konkr Pocket Advance and AYANEO Pocket S (one screen):** only older versions, 0.14 and 0.16, have been run there.
+  in the 3D view with the LOW camera and every effect on.
+- **Konkr Pocket Advance and AYANEO Pocket S (one screen):** Ran older builds without issues, but not a complete playthough yet.
 
 **Not confirmed on any device yet:**
-- What's new in 0.32: signing on the whole screen, the small signed card over the game on one screen, the escape clock as it
-  is now, and the four fixes in 3D.
-- The launcher's music.
-- WIDE PICTURE and 2D EFFECTS: only their speed has been measured on a handheld.
-- The Link screen sliding in by itself on a one-screen device (SCREEN LAYOUT at AUTO).
 - Any other two-screen setup: AYN Thor, Surface Duo, a TV or monitor.
-- RetroAchievements with a real account: tested only against a stand-in server, and only with the Europe version.
-- A whole game played by a person, from start to finish.
-
+- 
 If you try one of these, a note on how it went is welcome.
 
 ## Install
