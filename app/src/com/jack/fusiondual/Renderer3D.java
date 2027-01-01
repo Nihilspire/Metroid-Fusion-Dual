@@ -93,7 +93,7 @@ final class Renderer3D implements GLSurfaceView.Renderer {
     /** True while the last drawn frame was the flat picture. */
     volatile boolean flat = true;
 
-    private int prog, aPos, aUv, aShade, aKind, uMvp, uTex, uPal, uMask, uMode, uFade, uBlend, uLight, uLightOn;
+    private int prog, aPos, aUv, aShade, aKind, uMvp, uTex, uPal, uMask, uMode, uFade, uKeep, uBlend, uLight, uLightOn;
     private int hudTex, picTex;
     /** BG3 has no clear pixel. */
     boolean farSolid;
@@ -118,10 +118,11 @@ final class Renderer3D implements GLSurfaceView.Renderer {
         "precision highp float;\n" +
         "varying vec2 vUv; varying float vShade; varying float vKind; varying vec2 vWorld;\n" +
         "uniform sampler2D uTex; uniform sampler2D uPal; uniform sampler2D uMask; uniform int uMode;\n" +
-        "uniform vec4 uFade; uniform vec2 uBlend; uniform vec3 uLight; uniform float uLightOn;\n" +
+        "uniform vec4 uFade, uKeep; uniform vec2 uBlend; uniform vec3 uLight; uniform float uLightOn;\n" +
+        "float faded(vec2 p){ return p.x > uKeep.x && p.x < uKeep.z && p.y > uKeep.y && p.y < uKeep.w ? 0.0 : uFade.a; }\n" +
         "vec3 fx(vec3 c){\n" +
         "  if (uLightOn > 0.5) c *= mix(1.15, 0.3, smoothstep(24.0, 160.0, distance(vWorld, uLight.xy) / uLight.z));\n" +
-        "  return mix(c, uFade.rgb, uFade.a); }\n" +
+        "  return mix(c, uFade.rgb, faded(vWorld)); }\n" +
         "bool bg1(){ float m = floor(texture2D(uMask, vec2(vWorld.x, -vWorld.y) / 1024.0).r * 255.0 + 0.5); return mod(m, 16.0) > 0.5; }\n" +
         "void main(){\n" +
         "  if (uMode == 2) { vec4 h = texture2D(uTex, vUv); if (h.a < 0.5) discard; gl_FragColor = vec4(h.rgb, 1.0); return; }\n" +
@@ -152,7 +153,7 @@ final class Renderer3D implements GLSurfaceView.Renderer {
         uMvp = GLES20.glGetUniformLocation(prog, "uMvp"); uTex = GLES20.glGetUniformLocation(prog, "uTex");
         uPal = GLES20.glGetUniformLocation(prog, "uPal"); uMask = GLES20.glGetUniformLocation(prog, "uMask");
         uMode = GLES20.glGetUniformLocation(prog, "uMode");
-        uFade = GLES20.glGetUniformLocation(prog, "uFade"); uBlend = GLES20.glGetUniformLocation(prog, "uBlend");
+        uFade = GLES20.glGetUniformLocation(prog, "uFade"); uKeep = GLES20.glGetUniformLocation(prog, "uKeep"); uBlend = GLES20.glGetUniformLocation(prog, "uBlend");
         uLight = GLES20.glGetUniformLocation(prog, "uLight"); uLightOn = GLES20.glGetUniformLocation(prog, "uLightOn");
         // For a device check (adb logcat -s FusionDual): what CONFIG got. Sprite fronts no longer need the depth buffer (drawSprites).
         int[] db = new int[1];
@@ -176,7 +177,7 @@ final class Renderer3D implements GLSurfaceView.Renderer {
         params(false);
         // a new GL context: every VBO and texture has to be sent again
         Scene3D s = scene;
-        for (Scene3D.Layer l : new Scene3D.Layer[] { s.main, s.mid, s.fore }) {
+        for (Scene3D.Layer l : s.layers()) {
             for (Scene3D.Chunk c : l.chunks.values()) { c.slot = -1; c.upload = c.n > 0; }
             l.freed.clear(); l.full = true;
         }
@@ -286,7 +287,7 @@ final class Renderer3D implements GLSurfaceView.Renderer {
         boolean ok = playRunning && s.build(current);
         if (s.portrait || s.elevator) lit = false;
         mapRun = ok ? mapRun + 1 : 0;
-        if (!(ok && (mapRun >= 3 || s.elevator || s.portrait))) { drawFlat(newPic); return; }
+        if (!(ok && (mapRun >= 3 || s.elevator || s.portrait || s.passage))) { drawFlat(newPic); return; }
         flat = false;
 
         GLES20.glPixelStorei(GLES20.GL_UNPACK_ALIGNMENT, 1);
@@ -322,7 +323,7 @@ final class Renderer3D implements GLSurfaceView.Renderer {
         if (s.skyGrad) drawSky();
         GLES20.glUniformMatrix4fv(uMvp, 1, false, m, 0);
         GLES20.glUniform1i(uTex, 0); GLES20.glUniform1i(uPal, 1); GLES20.glUniform1i(uMask, 2);
-        GLES20.glUniform4f(uFade, s.fadeR, s.fadeG, s.fadeB, s.fadeA);
+        GLES20.glUniform4f(uFade, s.fadeR, s.fadeG, s.fadeB, s.fadeA); GLES20.glUniform4f(uKeep, s.keep[0], s.keep[1], s.keep[2], s.keep[3]);
         GLES20.glUniform2f(uBlend, 1, 0);
         GLES20.glUniform1f(uLightOn, lit ? 1 : 0);
         GLES20.glActiveTexture(GLES20.GL_TEXTURE1); GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, palTex);
@@ -376,7 +377,7 @@ final class Renderer3D implements GLSurfaceView.Renderer {
         flat = true; mapRun = 0; s.skyDim = 1;
         s.setCamera(picW, 160, 0, 0, 1, 1);
         s.pad = fx.maps() ? Fx3D.PAD : 0;
-        boolean room = fx.maps() && clsW == picW && playRunning && s.build(current) && !s.portrait;
+        boolean room = fx.maps() && clsW == picW && playRunning && s.build(current) && !s.portrait && !s.passage;
         if (room) { GLES20.glPixelStorei(GLES20.GL_UNPACK_ALIGNMENT, 1); GLES20.glActiveTexture(GLES20.GL_TEXTURE0); upload(s); sendFar(s); }
         if (fxNew) { fxNew = false; fx.created(); kept = false; }
         if (newPic || !kept) { picBuf.clear(); picBuf.put(pic, 0, picW * 160 * 2); picBuf.position(0); clsBuf.clear(); if (clsW > 0) clsBuf.put(cls, 0, clsW * 160); clsBuf.position(0); }

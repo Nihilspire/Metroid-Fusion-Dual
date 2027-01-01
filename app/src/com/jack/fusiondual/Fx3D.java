@@ -97,7 +97,8 @@ final class Fx3D {
     // One of: FAR, MID, MAIN (the terrain), SPRITE, BLEND (any see-through layer), PANE (a liquid's front), TOP (its surface), SKY.
     // With: LIGHT, SHADOW, CLEAN, SAMPLES (each of a pixel's samples is kept or cut on its own).
     private static final String FS = COMMON +
-        "uniform vec4 uFade; uniform vec2 uBlend; uniform vec3 uLight; uniform float uLightOn, uPaint;\n" +
+        "uniform vec4 uFade, uKeep; uniform vec2 uBlend; uniform vec3 uLight; uniform float uLightOn, uPaint;\n" +
+        "float faded(vec2 p){ return p.x > uKeep.x && p.x < uKeep.z && p.y > uKeep.y && p.y < uKeep.w ? 0.0 : uFade.a; }\n" +
         "uniform sampler2D uLmap, uOcc, uOccW, uScn;\n" +
         "uniform vec4 uWin; uniform vec3 uEye, uDeep; uniform float uTime, uSurf, uFloorY, uBody, uLiqGlow, uMurk; uniform vec2 uTexSize;\n" +
         "const vec3 K = vec3(-0.225, 0.37, 0.90);\n" +                                     // toward the key light
@@ -105,7 +106,7 @@ final class Fx3D {
         "float lamp(vec2 p){ return uLightOn > 0.5 ? mix(1.15, 0.3, smoothstep(24.0, 160.0, distance(p, uLight.xy) / uLight.z)) : 1.0; }\n" +
         "vec3 dim(vec3 c){\n" +                                                          // LIGHT ON SAMUS and the game's fades, as Renderer3D's fx
         "  if (uLightOn > 0.5) c *= mix(1.15, 0.3, smoothstep(24.0, 160.0, distance(vPos.xy, uLight.xy) / uLight.z));\n" +
-        "  return mix(c, uFade.rgb, uFade.a); }\n" +
+        "  return mix(c, uFade.rgb, faded(vPos.xy)); }\n" +
         "float sunk(float y){ return 1.0 - 0.8 * uLiqGlow * smoothstep(30.0, 100.0, uSurf - y); }\n" +      // far under lava or acid, its light doesn't wash everything out
         "vec3 lightMap(vec2 q){ vec3 l = texture2D(uLmap, q).rgb; float a = luma(l); return max(mix(vec3(a), l, 1.35), 0.0); }\n" +
         "#ifdef SPRITE\n" +
@@ -874,7 +875,7 @@ final class Fx3D {
         Prog p = prog(kind);
         GLES20.glUseProgram(p.id);
         p.m("uMvp", mvp); p.i("uTex", 0); p.i("uPal", 1); p.i("uMask", 2);
-        p.f("uFade", s.fadeR, s.fadeG, s.fadeB, s.fadeA);
+        p.f("uFade", s.fadeR, s.fadeG, s.fadeB, s.fadeA); p.f("uKeep", s.keep[0], s.keep[1], s.keep[2], s.keep[3]);
         p.f("uLightOn", lit ? 1 : 0); p.f("uLight", s.lightX, s.lightY, 1);
         p.f("uTexSize", size, size);
         if (maps()) {

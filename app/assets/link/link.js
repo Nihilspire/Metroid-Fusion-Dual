@@ -559,10 +559,10 @@
         for (var k = 1; k < steps; k++) if ((k + (tickN >> 2)) % 3 === 0) ctx.fillRect(Math.round(ax + (bx2 - ax) * k / steps), Math.round(ay + (by2 - ay) * k / steps), 1, 1);
       }
     }
-    // Samus: the map screen's blinking square
+    // Samus: her whole square goes white, as on the game's own minimap: 8 frames on, 8 off (two polls each; until 0.33 an outline, half as often)
     if (here) {
       var mx = ox + ram.cell[0] * cell, my = oy + ram.cell[1] * cell;
-      if ((tickN >> 2) % 2) { ctx.strokeStyle = C.white; ctx.lineWidth = 1; ctx.strokeRect(mx + 0.5, my + 0.5, cell - 1, cell - 1); }
+      if ((tickN >> 1) % 2) { ctx.fillStyle = C.white; ctx.fillRect(mx, my, cell, cell); }
     }
     ctx.restore();
     mapBox = { x: inner.x, y: inner.y, w: inner.w, h: inner.h };

@@ -66,7 +66,12 @@ final class Scene3D {
         Layer(int bg) { this.bg = bg; tex = new byte[TEX * TEX]; Arrays.fill(owner, -1); }
         void mark(int y, int h) { if (y < y0) y0 = y; if (y + h > y1) y1 = y + h; }
     }
-    final Layer main = new Layer(1), mid = new Layer(2), fore = new Layer(0);
+    /** main is the room's BG1, or on the way between two rooms the tube (passage). Both use the renderer's one texture for BG1. */
+    private final Layer roomMain = new Layer(1), tube = new Layer(1);
+    Layer main = roomMain;
+    final Layer mid = new Layer(2), fore = new Layer(0);
+    /** Every layer there is, for a renderer whose GL context is new. */
+    Layer[] layers() { return new Layer[] { roomMain, tube, mid, fore }; }
 
     // ---- output, per frame
     float[] dyn = new float[1 << 17]; int nDyn, nSprites;          // sprites; floats / STRIDE = vertices
@@ -108,6 +113,8 @@ final class Scene3D {
     /** One group's fronts while its sides go into dyn; flushFaces puts them after the sides. */
     private float[] faceBuf = new float[128 * 6 * STRIDE]; private int nFace;
     float fadeR, fadeG, fadeB, fadeA;                              // BLDY brightness effect over everything
+    /** What the fade leaves alone (fadeToTube): left, bottom, right, top in the room, y up. Left past right: nothing. */
+    final float[] keep = { 1, 0, 0, 0 };
     float farBlendSrc = 1, farBlendDst;
 
     // ---- private state
@@ -182,52 +189,22 @@ final class Scene3D {
     boolean build(byte[] snap) {
         s = snap;
         frame++;
-        mapped = false;
+        boolean from = mapped;
+        mapped = passage = false;
+        built = 0;
+        main = roomMain;
+        keep[0] = 1; keep[2] = 0;
         liquid = 0;
         int mode = iw16(Gba.MAIN_MODE), sub = iw16(Gba.SUB_MODE1);
         elevator = mode == Gba.MODE_IN_GAME && sub == Gba.SUB_SAX_ELEVATOR;
         portrait = mode == 5 && iw8(0x0300147C) == 1 && iw8(0x0300147E) == 3 &&
                 io16(8) == 0x1800 && io16(10) == 0x1A01 && (io16(0) & 0x200) != 0;
         if (portrait) return buildReveal();
-        if (mode != Gba.MODE_IN_GAME || sub == 0) return false;
+        if (mode != Gba.MODE_IN_GAME) return false;
         int disp = io16(0);
-        if ((disp & 7) != 0 || (disp & 0x200) == 0) return false;
-        int d1 = iw16(Gba.BG_DATA + 12), d2 = iw16(Gba.BG_DATA + 14);
-        if (d1 < 15 || d2 < 10 || d1 * d2 > 0x1800) return false;
-        roomW = d1; roomH = d2;
-        area = iw8(Gba.AREA); room = iw8(Gba.ROOM);
-        int tm = u16(TMAP) | u16(TMAP + 2) << 16;
-        pt = tm - 0x08000000;
-        if (rom == null || pt < 0 || pt + 0x4000 > rom.length) return false;
-        // The picture's camera: the scroll registers (RAM already holds the next frame), unwrapped against the RAM position.
-        camX = unwrap(io16(0x14) & 511, iw16(Gba.BG1_X) >> 2);
-        camY = unwrap(io16(0x16) & 511, iw16(Gba.BG1_Y) >> 2);
-
-        long key = area * 131L + room * 7L + roomW * 977L + roomH * 3L + iw8(Gba.ROOM_ENTRY);
-        if (key != roomKey) { roomKey = key; resetRoom(); }
-        readPalette();
-        readTiles();
-        if (!selfCheck()) return false;
-
-        main.on = true;
-        // BG2 the same way: Main Deck room 5 has none and keeps the last room's blocks in the map (tests/doors.py: drawn from room 6, 1032 vertices of them).
-        mid.on = (disp & 0x400) != 0 && (iw8(Gba.ROOM_ENTRY + 3) & PROP_RLE) != 0 && (pipeRoom() || mapShown(mid)); // The pipe continues outside the streamed tile map.
-        // Blocks only if this room's BG0 is blocks. The pointer alone won't do: the game leaves it set when you walk from such a room into one whose
-        // BG0 is a VRAM map, which drew the last room's blocks with this room's tiles (a wall of letters from the font, over the dim rooms).
-        fore.on = (disp & 0x100) != 0 && (iw8(Gba.ROOM_ENTRY + 1) & PROP_RLE) != 0 && (iw16(Gba.BG_DATA) != 0 || iw16(Gba.BG_DATA + 2) != 0);
-        updateSheet(disp);
-        readFore();
-        readMidBlend();
-        // Not in Sector 4's rooms 24 and 41 (0.29): the only cells it finds there are three of coral, which isn't a floor.
-        boolean pr = mid.on && midSrc >= 1 && midDst == 0 && ((io16(0xA) >> 2) & 3) == ((io16(0xC) >> 2) & 3) && !(area == 4 && (room == 24 || room == 41));
-        if (pr != promote) {
-            promote = pr;
-            main.extL = null;
-            // Neighbouring promoted blocks affect the sides of unchanged chunks too.
-            for (Chunk c : main.chunks.values()) c.key = -1;
-        }   // BG1's run-on past the edges goes by its blocks
-        updateLayer(main); if (mid.on) updateLayer(mid); else clearActive(mid);
-        if (fore.on) updateLayer(fore); else clearActive(fore);
+        if (from && (sub <= 1 || sub == Gba.SUB_DOOR) && (disp & 0xF87) == 0x800) return buildPassage(sub);
+        if (sub == 0 || (disp & 7) != 0 || (disp & 0x200) == 0) return false;
+        if (!readRoom(disp, false)) return false;
         updateFar(disp);
         buildSheet();
         readLiquid();
@@ -246,13 +223,195 @@ final class Scene3D {
             nSheet = nSh / STRIDE;
         }
         readFade();
+        fadeToTube();
         buildSky();
         updateLight();
         buildSprites();
         buildHud();
         tileRepaint = false;
+        show();
         mapped = true;
         return true;
+    }
+
+    /** The room's size, camera, palette, tiles and layers of blocks. ahead: for the room a door leads to, while the tube is on screen: what there's time
+     *  for (updateLayer). False if there's no such room to show. */
+    private boolean readRoom(int disp, boolean ahead) {
+        int d1 = iw16(Gba.BG_DATA + 12), d2 = iw16(Gba.BG_DATA + 14);
+        if (d1 < 15 || d2 < 10 || d1 * d2 > 0x1800) return false;
+        roomW = d1; roomH = d2;
+        area = iw8(Gba.AREA); room = iw8(Gba.ROOM);
+        int tm = u16(TMAP) | u16(TMAP + 2) << 16;
+        pt = tm - 0x08000000;
+        if (rom == null || pt < 0 || pt + 0x4000 > rom.length) return false;
+        // The picture's camera: the scroll registers (RAM already holds the next frame), unwrapped against the RAM position.
+        camX = unwrap(io16(0x14) & 511, iw16(Gba.BG1_X) >> 2);
+        camY = unwrap(io16(0x16) & 511, iw16(Gba.BG1_Y) >> 2);
+
+        long key = area * 131L + room * 7L + roomW * 977L + roomH * 3L + iw8(Gba.ROOM_ENTRY);
+        if (key != roomKey) { roomKey = key; begun = false; resetRoom(); }
+        readPalette();
+        readTiles();
+        if (!selfCheck()) return false;
+        if (ahead && !begun) { Arrays.fill(reshaped, false); anyReshaped = false; }
+
+        main.on = true;
+        // BG2 the same way: Main Deck room 5 has none and keeps the last room's blocks in the map (tests/doors.py: drawn from room 6, 1032 vertices of them).
+        mid.on = (disp & 0x400) != 0 && (iw8(Gba.ROOM_ENTRY + 3) & PROP_RLE) != 0 && (pipeRoom() || mapShown(mid)); // The pipe continues outside the streamed tile map.
+        // Blocks only if this room's BG0 is blocks. The pointer alone won't do: the game leaves it set when you walk from such a room into one whose
+        // BG0 is a VRAM map, which drew the last room's blocks with this room's tiles (a wall of letters from the font, over the dim rooms).
+        fore.on = (disp & 0x100) != 0 && (iw8(Gba.ROOM_ENTRY + 1) & PROP_RLE) != 0 && (iw16(Gba.BG_DATA) != 0 || iw16(Gba.BG_DATA + 2) != 0);
+        if (!ahead) { updateSheet(disp); readFore(); }
+        readMidBlend();
+        // Not in Sector 4's rooms 24 and 41 (0.29): the only cells it finds there are three of coral, which isn't a floor.
+        boolean pr = mid.on && midSrc >= 1 && midDst == 0 && ((io16(0xA) >> 2) & 3) == ((io16(0xC) >> 2) & 3) && !(area == 4 && (room == 24 || room == 41));
+        if (pr != promote) {
+            promote = pr;
+            main.extL = null;
+            // Neighbouring promoted blocks affect the sides of unchanged chunks too.
+            for (Chunk c : main.chunks.values()) c.key = -1;
+        }   // BG1's run-on past the edges goes by its blocks
+        if (begun && !ahead && anyReshaped) reshape();
+        begun = ahead;
+        updateLayer(main); if (mid.on) updateLayer(mid); else clearActive(mid);
+        if (fore.on) updateLayer(fore); else clearActive(fore);
+        return true;
+    }
+
+    // ---- The way between two rooms (0.33). The game turns the room's layers off, loads the next room, and slides the doors' tube across on BG3, copied
+    // there from BG1's tiles, everything else black: 50 frames and more in which there was no room to build from, so the flat picture showed. The tube
+    // is a solid like BG1's here, where the game has it, so it goes on from the one in the room that's left to the one in the next room. A door without
+    // a tube is a moment of black. Every door of the game was looked at: nothing else is on screen in between but the HUD.
+    boolean passage;
+    private long tubeKey;
+    private int tubeX, tubeY, tubeW, tubeH, tubeRgb;               // the tube on BG3's map (W 0: none), and the colour of the rest of it
+    /** Time a frame may spend on the room ahead, in nanoseconds. Built in one go when the tube stops, a big room held the picture up. */
+    volatile long aheadNs = 5000000;
+    private boolean begun, hurry;
+    /** Chunks built this frame (for tests). */
+    int built;
+    private long aheadEnd;
+    /** The layer whose art the renderer's BG1 texture was last given. */
+    private Layer sent = roomMain;
+    private void show() { if (main != sent) { sent = main; main.full = true; } }
+
+    private boolean buildPassage(int sub) {
+        int cnt = io16(0xE), mw = (cnt >> 14 & 1) != 0 ? 64 : 32, mh = cnt >> 15 != 0 ? 64 : 32;
+        if ((cnt >> 2 & 3) != (io16(0xA) >> 2 & 3) || !readTube(cnt >> 8 & 31, cnt >> 2 & 3, mw, mh)) return false;
+        passage = true;
+        if (sub == 1 && aheadNs > 0) {
+            hurry = true; aheadEnd = System.nanoTime() + aheadNs;
+            readRoom(0xF00, true);
+            hurry = false;
+        }
+        readPalette();
+        main = tube;
+        // The map repeats: the tube is where it comes nearest the middle of the screen.
+        camX = nearest(io16(0x1C) & 511, tubeX + tubeW / 2 - 120, mw * 8);
+        camY = nearest(io16(0x1E) & 511, tubeY + tubeH / 2 - 80, mh * 8);
+        tube.on = tubeW > 0 && tubeX < camX + 240 && tubeX + tubeW > camX && tubeY < camY + 160 && tubeY + tubeH > camY;
+        // Past the screen's edge the tube goes on, as it does in both rooms; that end comes in eight times as fast as the tube itself, so it's there when
+        // the game shows it. On a wide screen, or from LOW, the tube had an end hanging in the dark where the rooms have none.
+        int left = tubeX - camX, right = left + tubeW, l8 = camX + left * 8, r8 = camX + 240 + (right - 240) * 8;
+        boolean onL = left <= -4, onR = right >= 244;
+        tube.active.clear();
+        for (Chunk k : tubeOwn) if (!(onL && k.cx == tubeX / CH || onR && k.cx == (tubeX + tubeW - 1) / CH)) tube.active.add(k);
+        if (onL) for (Chunk k : tubeLeft) if (k.cx == tubeX / CH || k.cx * CH + CH > l8) tube.active.add(k);
+        if (onR) for (Chunk k : tubeRight) if (k.cx == (tubeX + tubeW - 1) / CH || k.cx * CH < r8) tube.active.add(k);
+        mid.on = fore.on = farOn = sheetOn = skyGrad = foreWall = false;
+        foreSlot = nSheet = nTop = 0;
+        midSrc = 1; midDst = 0;
+        readFade();
+        if ((io16(0x50) & 8) == 0) fadeA = 0;                      // the game darkens the rest, not BG3
+        skyRgb = tubeRgb;
+        lightX = tubeX + tubeW / 2f; lightY = -(tubeY + tubeH / 2f); lightSnap = true;      // LIGHT ON SAMUS: she's in there
+        nDyn = nSprites = nWall = nDeep = nBehind = fDeep = fBehind = fFront = 0;
+        listSprites();
+        buildHud();
+        tileRepaint = false;
+        show();
+        mapped = true;
+        return true;
+    }
+    private static int nearest(int v, int to, int every) { return v + Math.round((to - v) / (float) every) * every; }
+
+    /** Finds the tube on BG3's map, and builds it: whatever isn't the tile the map is filled with. False if that's too big for a tube. */
+    private boolean readTube(int sb, int cb, int mw, int mh) {
+        long key = mapKey(sb, cb, mw, mh) * 31 + 1;
+        int fill = mapEntry(sb, mw, mw - 1, mh - 1), px = s[VRAM + cb * 0x4000 + (fill & 0x3FF) * 32] & 15, c = u16(PAL + (px == 0 ? 0 : (fill >> 12 & 15) * 16 + px) * 2);
+        tubeRgb = (c & 31) << 19 | ((c >> 5) & 31) << 11 | ((c >> 10) & 31) << 3;
+        if (key == tubeKey) return true;
+        int x0 = mw, y0 = mh, x1 = -1, y1 = -1;
+        for (int y = 0; y < mh; y++) for (int x = 0; x < mw; x++) if (mapEntry(sb, mw, x, y) != fill) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+        tubeKey = 0;
+        if (x1 - x0 > 15 || y1 - y0 > 15) return false;
+        tubeKey = key;
+        for (Chunk k : tube.chunks.values()) if (k.slot >= 0) tube.freed.add(k);
+        tube.chunks.clear(); tube.active.clear(); tube.full = true;
+        Arrays.fill(tube.tex, (byte) 0); Arrays.fill(tube.owner, -1);
+        tubeX = x0 * 8; tubeY = y0 * 8; tubeW = tubeH = 0;
+        if (x1 < 0) return true;
+        tubeW = (x1 - x0 + 1) * 8; tubeH = (y1 - y0 + 1) * 8;
+        for (int y = y0; y <= y1; y++) for (int x = x0; x <= x1; x++) { int e = mapEntry(sb, mw, x, y); if (e != fill) paintTile(tube.tex, TEX, x * 8, y * 8, e, cb); }
+        // Its own chunks; then, further down the texture, with the outer block repeated as the rooms do it (extFold): mirrored, straight, mirrored
+        tubeOwn.clear(); tubeLeft.clear(); tubeRight.clear();
+        int c0 = tubeX + 15 & ~15, c1 = (tubeX + tubeW & ~15) - 16, xl = tubeX / CH, xr = (tubeX + tubeW - 1) / CH, end = tubeX + tubeW;
+        for (int y = tubeY; y < tubeY + tubeH; y++) {
+            int o = y * TEX, l = (y + ON_LEFT) * TEX, r = (y + ON_RIGHT) * TEX;
+            for (int x = tubeX; x < end; x++) tube.tex[l + x] = tube.tex[r + x] = tube.tex[o + x];
+            for (int x = (xl - ON_CHUNKS) * CH - MARGIN; x < tubeX; x++) tube.tex[l + (x & (TEX - 1))] = tube.tex[o + c0 + ((c0 - 1 - x >> 4 & 1) == 0 ? 15 - (x & 15) : x & 15)];
+            for (int x = end; x < (xr + ON_CHUNKS + 1) * CH + MARGIN; x++) tube.tex[r + x] = tube.tex[o + c1 + ((x - c1 - 16 >> 4 & 1) == 0 ? 15 - (x & 15) : x & 15)];
+        }
+        for (int cy = tubeY / CH; cy * CH < tubeY + tubeH; cy++) {
+            for (int cx = xl; cx <= xr; cx++) { tubeOwn.add(tubeChunk(cx, cy, 0)); tube.owner[place(cx, cy)] = chunkId(cx, cy); }
+            for (int i = 0; i <= ON_CHUNKS; i++) { tubeLeft.add(tubeChunk(xl - i, cy, ON_LEFT)); tubeRight.add(tubeChunk(xr + i, cy, ON_RIGHT)); }
+        }
+        return true;
+    }
+    private static final int ON_LEFT = 256, ON_RIGHT = 512, ON_CHUNKS = 5;
+    private final ArrayList<Chunk> tubeOwn = new ArrayList<Chunk>(), tubeLeft = new ArrayList<Chunk>(), tubeRight = new ArrayList<Chunk>();
+    /** A chunk of the tube, its art so many rows down the texture (0: its own place). The part that runs on is solid in whole blocks, as past a room's edges. */
+    private Chunk tubeChunk(int cx, int cy, int down) {
+        Chunk k = new Chunk(); k.cx = cx; k.cy = cy;
+        for (int j = 0; j < WIN; j++) for (int i = 0; i < WIN; i++) {
+            int x = cx * CH - MARGIN + i, y = cy * CH - MARGIN + j;
+            boolean more = y >= tubeY && y < tubeY + tubeH && (down == ON_LEFT && x < tubeX || down == ON_RIGHT && x >= tubeX + tubeW);
+            a[j * WIN + i] = more || (tube.tex[(y + down & (TEX - 1)) * TEX + (x & (TEX - 1))] & 15) != 0;
+        }
+        out = buildBuf; on = 0;
+        relief(cx * CH, cy * CH + down, Z_FRONT, Z_BACK, R_MAIN, RZ_MAIN, FOLD_MAIN, false);
+        buildBuf = out;
+        for (int n = 1; n < on; n += STRIDE) out[n] += down;
+        k.v = Arrays.copyOf(out, on); k.n = on / STRIDE; k.upload = true;
+        tube.chunks.put(chunkId(cx, cy) + down * 4096, k);
+        return k;
+    }
+    /** Leaving by a door with a tube, the game blends from the room to BG3, the tube alone on black. What isn't the tube fades here: the door's rim, and any
+     *  other tube in view, which the palette's own fade leaves bright. */
+    private void fadeToTube() {
+        int cnt = io16(0xE), mw = (cnt >> 14 & 1) != 0 ? 64 : 32, mh = cnt >> 15 != 0 ? 64 : 32;
+        if (iw16(Gba.SUB_MODE1) != Gba.SUB_DOOR || (io16(0) & 0x800) == 0 || (io16(0x50) & 0xC8) != 0x48 || (cnt >> 2 & 3) != (io16(0xA) >> 2 & 3)) return;
+        if (!readTube(cnt >> 8 & 31, cnt >> 2 & 3, mw, mh) || tubeW == 0) return;
+        int x = tubeX - nearest(io16(0x1C) & 511, tubeX + tubeW / 2 - 120, mw * 8), y = tubeY - nearest(io16(0x1E) & 511, tubeY + tubeH / 2 - 80, mh * 8);
+        keep[0] = x < 0 ? -1e6f : camX + x; keep[2] = x + tubeW > 240 ? 1e6f : camX + x + tubeW;
+        keep[1] = -(camY + y + tubeH); keep[3] = -(camY + y);
+        fadeA = Math.min(16, io16(0x52) & 31) / 16f; fadeR = fadeG = fadeB = 0;
+    }
+    /** Tiles whose outline has changed since the room ahead was begun: animated ones, or any that came late. */
+    private final boolean[] reshaped = new boolean[1024];
+    private boolean anyReshaped;
+    /** What was built ahead with such a tile in it, or next to it, is built again: a room starts out as if it had been built just now. */
+    private void reshape() {
+        Arrays.fill(artOf, (byte) 0);
+        roomMain.extL = mid.extL = fore.extL = null;
+        for (Layer l : new Layer[] { roomMain, mid, fore }) for (Chunk c : l.chunks.values()) if (c.key != -1 && (usesReshaped(l, c, 1) || l == mid && usesReshaped(roomMain, c, 2))) c.key = -1;
+    }
+    private boolean usesReshaped(Layer l, Chunk c, int round) {
+        for (int by = -round; by < 4 + round; by++) for (int bx = -round; bx < 4 + round; bx++) {
+            int v = blockAt(l, c.cx * 4 + bx, c.cy * 4 + by);
+            if (v != 0) for (int q = 0; q < 4; q++) if (reshaped[u16rom(blockOff(v) + q * 2) & 0x3FF]) return true;
+        }
+        return false;
     }
 
     boolean elevator, portrait;
@@ -274,6 +433,7 @@ final class Scene3D {
         main.on = true;
         fore.on = (io16(0) & 0x100) != 0;
         readFore();
+        show();
         mapped = true;
         return true;
     }
@@ -327,13 +487,13 @@ final class Scene3D {
     private boolean tileRepaint;
     private void readPalette() {
         for (int i = 0; i < 512; i++) rgba[i] = abgr(u16(PAL + i * 2), i % 16 == 0 ? 0 : 255);
+        int c = u16(PAL);
+        skyRgb = (c & 31) << 19 | ((c >> 5) & 31) << 11 | ((c >> 10) & 31) << 3;
         boolean same = true;
         for (int i = 0; i < 0x400; i++) if (s[PAL + i] != palPrev[i]) { same = false; break; }
         if (same) return;
         System.arraycopy(s, PAL, palPrev, 0, 0x400);
         for (int i = 0; i < 256; i++) put(pal, i * 4, rgba[i]);
-        int c = u16(PAL);
-        skyRgb = (c & 31) << 19 | ((c >> 5) & 31) << 11 | ((c >> 10) & 31) << 3;
         palChanged = true;
     }
     private void readTiles() {
@@ -343,6 +503,10 @@ final class Scene3D {
         for (int t = 0; t < 1024; t++) {
             int o = base + t * 32, p = t * 32; boolean ch = false;
             for (int i = 0; i < 32; i++) if (s[o + i] != tilesPrev[p + i]) { ch = true; break; }
+            if (ch && begun) for (int i = 0; i < 32; i++) {
+                int x = s[o + i], y = tilesPrev[p + i];
+                if ((x & 15) == 0 != ((y & 15) == 0) || (x & 0xF0) == 0 != ((y & 0xF0) == 0)) { reshaped[t] = anyReshaped = true; break; }
+            }
             tileChanged[t] = ch;
             if (ch) { System.arraycopy(s, o, tilesPrev, p, 32); any = true; }
         }
@@ -536,6 +700,7 @@ final class Scene3D {
             // Two blocks out: whether a block is left out depends on the blocks round it (0.15).
             if (l == mid) for (int by = -2; by <= 5; by++) for (int bx = -2; bx <= 5; bx++) key = key * 31 + blockAt(main, cx * 4 + bx, cy * 4 + by);
             if (key != c.key || l.owner[place(cx, cy)] != k) {
+                if (hurry && System.nanoTime() > aheadEnd) continue;                              // the room ahead: the next frame goes on from here
                 // new or changed (a block was shot), or another chunk has had its place in the torus: paint it and the blocks round it (the rounding
                 // looks past the chunk's edge). That margin spoils the neighbouring places if they hold another chunk's art, far off round the torus.
                 for (int by = -1; by <= 4; by++) for (int bx = -1; bx <= 4; bx++) paintBlock(l, cx * 4 + bx, cy * 4 + by);
@@ -546,7 +711,7 @@ final class Scene3D {
                 }
                 if (key != c.key) {
                     c.key = key;
-                    buildChunk(l, c);
+                    buildChunk(l, c); built++;
                     c.upload = true;
                 }
             } else if (tileRepaint) {
@@ -1178,20 +1343,29 @@ final class Scene3D {
     private boolean paintMap(byte[] d, int sb, int cb, int mw, int mh) {
         boolean any = false;
         for (int ty = 0; ty < FAR_TEX / 8; ty++) for (int tx = 0; tx < FAR_TEX / 8; tx++) {
-            int mx = tx % mw, my = ty % mh, blk = sb;
-            if (mx >= 32) { blk += 1; mx -= 32; }
-            if (my >= 32) { blk += mw == 64 ? 2 : 1; my -= 32; }
-            int e = u16(VRAM + blk * 0x800 + (my * 32 + mx) * 2);
-            int t = e & 0x3FF, pb = (e >> 12) & 15, src = VRAM + cb * 0x4000 + t * 32;
-            boolean hf = (e & 0x400) != 0, vf2 = (e & 0x800) != 0;
-            for (int y = 0; y < 8; y++) {
-                int sy = vf2 ? 7 - y : y, row = (ty * 8 + y) * FAR_TEX + tx * 8;
-                for (int x = 0; x < 8; x++) {
-                    int sx = hf ? 7 - x : x, b = src + sy * 4 + (sx >> 1);
-                    int px = b < VRAM + 0x18000 ? (s[b] >> ((sx & 1) * 4)) & 15 : 0;
-                    if (px != 0) any = true;
-                    d[row + x] = (byte) (px == 0 ? 0 : pb * 16 + px);
-                }
+            any |= paintTile(d, FAR_TEX, tx * 8, ty * 8, mapEntry(sb, mw, tx % mw, ty % mh), cb);
+        }
+        return any;
+    }
+    /** A cell of a tile map mw cells wide in VRAM, from screen block sb on. */
+    private int mapEntry(int sb, int mw, int mx, int my) {
+        int blk = sb;
+        if (mx >= 32) { blk += 1; mx -= 32; }
+        if (my >= 32) { blk += mw == 64 ? 2 : 1; my -= 32; }
+        return u16(VRAM + blk * 0x800 + (my * 32 + mx) * 2);
+    }
+    /** The tile a map's cell e names, into d (size pixels wide) at ox, oy. True if any of it is opaque. */
+    private boolean paintTile(byte[] d, int size, int ox, int oy, int e, int cb) {
+        boolean any = false;
+        int t = e & 0x3FF, pb = (e >> 12) & 15, src = VRAM + cb * 0x4000 + t * 32;
+        boolean hf = (e & 0x400) != 0, vf2 = (e & 0x800) != 0;
+        for (int y = 0; y < 8; y++) {
+            int sy = vf2 ? 7 - y : y, row = (oy + y) * size + ox;
+            for (int x = 0; x < 8; x++) {
+                int sx = hf ? 7 - x : x, b = src + sy * 4 + (sx >> 1);
+                int px = b < VRAM + 0x18000 ? (s[b] >> ((sx & 1) * 4)) & 15 : 0;
+                if (px != 0) any = true;
+                d[row + x] = (byte) (px == 0 ? 0 : pb * 16 + px);
             }
         }
         return any;
@@ -1664,7 +1838,7 @@ final class Scene3D {
         seeL = Math.min(-48, 120 - reachL); seeR = Math.max(288, 120 + reachR); seeT = Math.min(-48, 80 - reachT); seeB = Math.max(208, 80 + reachB);
         int sub = was16(Gba.SUB_MODE1);
         // the sub modes that draw them (InGameMainLoop), and no SA-X elevator scene
-        if (rom != null && was16(Gba.MAIN_MODE) == Gba.MODE_IN_GAME && (sub >= 1 && sub <= 3 || sub == 6) && was8(0x0300147C) == 0) {
+        if (rom != null && !passage && was16(Gba.MAIN_MODE) == Gba.MODE_IN_GAME && (sub >= 1 && sub <= 3 || sub == 6) && was8(0x0300147C) == 0) {
             if (sub == Gba.SUB_PLAYING) { placeSprites(1, 8, 0x10); placeShots(0); }
             placeSprites(1, 8, 0);
             // Samus is next. Everything of hers goes ahead of what the game draws after her

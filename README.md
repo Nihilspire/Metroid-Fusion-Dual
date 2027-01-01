@@ -1,4 +1,4 @@
-# Metroid Fusion Dual 0.32 - Initial Release
+# Metroid Fusion Dual 0.33
 
 A mod for *Metroid Fusion* (Game Boy Advance, USA or Europe) on two screens: the game on the main screen, in widescreen or in
 live 3D if you like, and a companion page (the Link screen) on the other. The Link screen keeps the sector map open and
@@ -19,8 +19,8 @@ The goal of these projects is to take the most common complaints of a game and s
 
 ## What it does
 - **The sector map, always open (MAP):** the game's own map, live, filling in as you explore, with doors, save,
-  recharge, navigation and data rooms as the pause screen shows them. Samus is the blinking square, and a red diamond
-  marks a boss still to beat, once the map shows its room. Tap the map to switch between X1 and X2, drag to look around,
+  recharge, navigation and data rooms as the pause screen shows them. Samus's square flashes white, as on the
+  game's own minimap, and a red diamond marks a boss still to beat, once the map shows its room. Tap the map to switch between X1 and X2, drag to look around,
   and use the arrows to read the other sectors.
 
   ![The sector map filling in as Samus runs, zoomed with a tap, then the other sectors](gifs/01-the-whole-map-is-always-open.gif)
@@ -48,8 +48,8 @@ The goal of these projects is to take the most common complaints of a game and s
   ![The Game Boy Advance's picture, then the same run in widescreen](gifs/08-widescreen-with-proper-rendering.gif)
 
 - **Every room in 3D (3D VIEW):** press R3 and the room you're in is built in 3D while you play, from the game's own art:
-  walls and floors stand out, fences and railings are thin, and Samus runs in front. Two cameras: TILT and LOW. Off at
-  first.
+  walls and floors stand out, fences and railings are thin, and Samus runs in front. It stays 3D through the doors. Two
+  cameras: TILT and LOW. Off at first.
 
   ![The same room flat, then in 3D](gifs/04-every-room-in-real-3d.gif)
 
@@ -118,7 +118,8 @@ Every room and every door has been checked on a PC devbuild, in 2D, in widescree
 If you try one of these, a note on how it went is welcome.
 
 ## Install
-1. Download `Fusion.Dual.0.32.apk` from the Assets of the latest release: <https://github.com/Nihilspire/Metroid-Fusion-Dual/releases/latest>
+1. Download the APK (`Fusion.Dual.` and the version) from the Assets of the latest release:
+   <https://github.com/Nihilspire/Metroid-Fusion-Dual/releases/latest>
 2. Open it on the device. The first time, Android asks you to allow installs from the app you opened it with (your
    browser or file manager).
 3. Start **Fusion Dual**. A short tour of the launcher comes up: go through it, or choose **SKIP**. Choose **PICK ROM** and
@@ -252,7 +253,7 @@ never your password, account name or saves.
 
 ## Source and licence
 Fusion Dual is free software under the GNU General Public License, version 3 or later (`LICENSE`). This repository is its
-source, and `Fusion.Dual.0.32.source.zip` is beside the APK. `CREDITS.md` names every part made by others, and their
+source, and each release has its own source zip beside the APK. `CREDITS.md` names every part made by others, and their
 licences are in `app/assets/licenses` (in the APK, `assets/licenses`).
 
 It's built on mGBA, under the Mozilla Public License 2.0. This project's changes to mGBA are in `native/mgba-dual.patch`, and
